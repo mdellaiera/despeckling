@@ -7,3 +7,6 @@
 [submodule "external/speckle2void"]
 	path = external/speckle2void
 	url = https://github.com/diegovalsesia/speckle2void
+[submodule "external/SAR-CAM"]
+	path = external/SAR-CAM
+	url = https://github.com/JK-the-Ko/SAR-CAM.git

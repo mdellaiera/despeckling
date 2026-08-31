@@ -189,12 +189,12 @@ mlruns/
 external/FANS_v10_linux64/
 external/SARBM3D_v10_linux64/
 external/ppb/
-external/BM3D/
 
 # Keep git submodules tracked
 !external/deepdespeckling/
 !external/GNLM/
 !external/speckle2void/
+!external/SAR-CAM/
 
 # Keep external documentation tracked
 !external/README.md
