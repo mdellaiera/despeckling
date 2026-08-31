@@ -1,0 +1,9 @@
+[submodule "external/deepdespeckling"]
+	path = external/deepdespeckling
+	url = https://github.com/hi-paris/deepdespeckling
+[submodule "external/GNLM"]
+	path = external/GNLM
+	url = https://github.com/grip-unina/GNLM
+[submodule "external/speckle2void"]
+	path = external/speckle2void
+	url = https://github.com/diegovalsesia/speckle2void
