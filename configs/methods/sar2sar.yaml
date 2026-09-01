@@ -1,0 +1,29 @@
+name: sar2sar
+display_name: SAR2SAR
+
+module: methods.sar2sar
+class_name: SAR2SAR
+
+external:
+  project_path: external/deepdespeckling
+
+parameters: {}
+
+input:
+  type: complex
+  domain: amplitude
+  description: "SAR2SAR is applied to the SAR amplitude."
+
+output:
+  type: real
+  description: "Denoised SAR amplitude image."
+
+requirements:
+  matlab: false
+  torch: true
+  external_code: true
+
+notes:
+  - "SAR2SAR is provided by the deepdespeckling repository."
+  - "Expected path: external/deepdespeckling"
+  - "This wrapper returns a real-valued denoised amplitude, not a complex SAR image."

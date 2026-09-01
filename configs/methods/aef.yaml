@@ -1,0 +1,30 @@
+name: aef
+display_name: AEF
+
+module: methods.aef
+class_name: AEF
+
+parameters:
+  sigma_distance: 0.1
+  radius_despeckling: 30
+  n_blocks: 20
+
+input:
+  sar:
+    type: real_or_complex
+    description: "Input SAR image, usually shape (H, W, 1)."
+  embeddings:
+    type: real
+    description: "Embedding tensor, usually shape (H, W, D)."
+
+output:
+  type: real_or_complex
+  description: "AEF filtered SAR image."
+
+requirements:
+  jax: true
+  external_code: false
+
+notes:
+  - "AEF uses JAX and is forced to run on CPU by default."
+  - "SAR and embeddings must have the same spatial dimensions."

@@ -1,0 +1,44 @@
+name: gnlm
+display_name: GNLM
+
+module: methods.gnlm
+class_name: GNLM
+
+external:
+  matlab_script_path: external/GNLM/matlab/guidedNLMeans.m
+
+parameters:
+  L: 1
+  stack_size: 256
+  sharpness: 0.002
+  balance: 0.15
+  th_sar: 2.0
+  block_size: 8
+  win_size: 39
+  stride: 3
+
+input:
+  sar:
+    type: complex
+    domain: amplitude_phase
+    description: "Complex SAR image. GNLM is applied to the amplitude."
+  eo:
+    type: real
+    domain: optical
+    description: "Optical guide image."
+
+output:
+  type: complex
+  description: "Filtered complex SAR image. The original SAR phase is restored."
+
+requirements:
+  matlab: true
+  matlab_engine: true
+  external_code: true
+  optical_guide: true
+
+notes:
+  - "The GNLM implementation is expected as a git submodule or external folder."
+  - "Expected path: external/GNLM/guidedNLMeans.m"
+  - "SAR and EO images must have the same spatial size."
+  - "If EO has multiple channels, this wrapper averages them into a single guide image."

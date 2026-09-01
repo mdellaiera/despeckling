@@ -55,6 +55,16 @@ Matlab must be installed on your system to use some of these methods. Python can
 | GNLM      | Amplitude | Yes | No | [Guided patch-wise nonlocal SAR despeckling](https://arxiv.org/abs/1811.11872) | [University website](https://github.com/grip-unina/GNLM) |
 | Fuse-MERLIN   | Complex data | Yes | Yes | [SELF-SUPERVISED LEARNING OF MULTI-MODAL COOPERATION FOR SAR DESPECKLING](https://telecom-paris.hal.science/hal-04676452v1/document) | Please contact the main author to obtain filtered images |
 
+
+## Submodules
+
+```bash
+git submodule add https://github.com/hi-paris/deepdespeckling external/deepdespeckling
+git submodule add https://github.com/grip-unina/GNLM external/GNLM
+git submodule add https://github.com/diegovalsesia/speckle2void external/speckle2void
+git submodule add https://github.com/JK-the-Ko/SAR-CAM.git external/SAR-CAM
+```
+
 ## Project Structure
 
 ```
@@ -68,6 +78,24 @@ Matlab must be installed on your system to use some of these methods. Python can
 ├── SARBM3D_v10_linux64
 ├── SAR-CAM
 └── speckle2void
+
+├── dataset
+6
+├── despeckling
+7
+├── external
+8
+│   ├── deepdespeckling
+9
+│   ├── GNLM
+10
+│   ├── speckle2void
+11
+│   ├── FANS_v10_linux64
+12
+│   ├── SARBM3D_v10_linux64
+13
+│   └── ppb
 ```
 
 ## Results

@@ -1,0 +1,40 @@
+name: bm3d
+display_name: BM3D
+
+module: methods.bm3d
+class_name: BM3D
+
+input:
+  type: complex
+  domain: amplitude_phase
+  description: "BM3D is applied to the amplitude. The original phase is restored."
+
+parameters:
+  sigma_psd:
+    value: 0.1
+    type: float
+    required: true
+    description: "Noise level passed to bm3d.bm3d."
+
+  stage:
+    value: all
+    type: string
+    choices:
+      - hard_thresholding
+      - wiener_filtering
+      - all
+    description: "BM3D processing stage."
+
+output:
+  type: complex
+  description: "Filtered complex SAR image."
+
+external_dependency:
+  type: python_package
+  package: bm3d
+  import_name: bm3d
+  required: true
+
+notes:
+  - "This wrapper applies BM3D on the SAR amplitude only."
+  - "The SAR phase is kept unchanged."

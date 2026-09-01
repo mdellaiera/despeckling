@@ -2,7 +2,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 import scipy.io
-from scripts.utils import c2ap
+from scripts.utils import c2ap, normalize
 
 SUPPORTED_FORMATS = ('.npy', '.npz', '.mat')
 KEY_INPUT_EO = 'eo'
@@ -34,7 +34,7 @@ def save_image(output_path: str, image: np.ndarray, key: str):
     extension = os.path.splitext(output_path)[1]
     if extension not in SUPPORTED_FORMATS:
         raise ValueError(f"Unsupported file format. Use {SUPPORTED_FORMATS} files.")
-    plt.imsave(output_path.replace(extension, '.png'), c2ap(image)[0].squeeze(), cmap='gray', dpi=300)  # Preview
+    # plt.imsave(output_path.replace(extension, '.png'), normalize(c2ap(image)[0].squeeze()), cmap='gray', dpi=300)  # Preview
     if extension in ('.npy', '.npz'):
         np.savez_compressed(output_path, **{key: image})
     elif extension == '.mat':

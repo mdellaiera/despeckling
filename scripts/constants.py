@@ -1,0 +1,3 @@
+CLIP_dB_MIN = -25
+CLIP_dB_MAX = 20
+EPS = 1e-6

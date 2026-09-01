@@ -1,0 +1,28 @@
+name: merlin
+display_name: MERLIN
+
+module: methods.merlin
+class_name: MERLIN
+
+external:
+  project_path: external/deepdespeckling
+
+parameters: {}
+
+input:
+  type: complex
+  domain: real_imaginary
+  description: "MERLIN uses complex SAR data represented as real and imaginary channels."
+
+output:
+  type: complex_or_channels
+  description: "MERLIN denoised output from the deepdespeckling implementation."
+
+requirements:
+  torch: true
+  external_code: true
+
+notes:
+  - "MERLIN is provided by the deepdespeckling repository."
+  - "Expected path: external/deepdespeckling"
+  - "The wrapper converts complex SAR input into two channels: real and imaginary."

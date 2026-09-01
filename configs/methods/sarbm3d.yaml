@@ -1,0 +1,30 @@
+name: sarbm3d
+display_name: SARBM3D
+
+module: methods.sarbm3d
+class_name: SARBM3D
+
+external:
+  matlab_script_path: external/SARBM3D_v10_linux64/SARBM3D_v10.m
+
+parameters:
+  L: 1
+
+input:
+  type: complex
+  domain: amplitude_phase
+  description: "SAR-BM3D is applied to the SAR amplitude. The original phase is restored."
+
+output:
+  type: complex
+  description: "Filtered complex SAR image."
+
+requirements:
+  matlab: true
+  matlab_engine: true
+  external_code: true
+
+notes:
+  - "The SARBM3D implementation must be downloaded manually."
+  - "Expected path: external/SARBM3D_v10_linux64/SARBM3D_v10.m"
+  - "L is the number of looks / ENL parameter."

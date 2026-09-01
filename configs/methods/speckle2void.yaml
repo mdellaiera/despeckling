@@ -1,0 +1,32 @@
+name: speckle2void
+display_name: Speckle2Void
+
+module: methods.speckle2void
+class_name: Speckle2Void
+
+external:
+  checkpoint_path: external/speckle2void/s2v_checkpoint/model.ckpt-299999
+  libraries_path: external/speckle2void/libraries
+
+parameters:
+  norm: 100.0
+
+input:
+  type: complex
+  domain: amplitude
+  description: "Speckle2Void is applied to the SAR amplitude."
+
+output:
+  type: real
+  description: "Denoised SAR amplitude image."
+
+requirements:
+  tensorflow: true
+  external_code: true
+  checkpoint: true
+
+notes:
+  - "Speckle2Void is provided by the external speckle2void repository."
+  - "Expected checkpoint path: external/speckle2void/s2v_checkpoint/model.ckpt-299999"
+  - "Expected libraries path: external/speckle2void/libraries"
+  - "This wrapper returns a real-valued denoised amplitude, not a complex SAR image."
