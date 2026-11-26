@@ -1,0 +1,17 @@
+# Lightweight environment for the metrics, the pytest suite and the validation notebooks.
+# Despeckling methods keep their own environments (see envs/README.md).
+name: despeckling_eval
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - matplotlib
+  - scikit-image
+  - pyyaml
+  - pytest
+  - jupyterlab
+  - nbclient
+  - nbformat
+  - ipykernel
