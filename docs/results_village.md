@@ -4,7 +4,7 @@ Village: 512 × 512 single-look linear amplitude with an 8-bit RGB optical guide
 repository, `clip_T1.mat`). Reproduce with:
 
 ```bash
-bash experiments/village/run_all.sh        # each method in its own conda env, then evaluate
+bash experiments/run_all.sh village        # each method in its own conda env, then evaluate
 ```
 
 All metrics are on **linear intensity**:
@@ -16,7 +16,7 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 
 | Method | ENL ↑ | mean ratio (1) | SSI ↓ | ratio mean (1) | ratio ENL (1) | M-index ↓ | EPI urban ↑ | ESI-H | NMI(ratio, optical) ↓ | time (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Noisy (L=1) | 1.1 | 1.000 | 1.000 | — | — | — | — | 1.000 | — | — |
+| Noisy (L≈1.0) | 1.1 | 1.000 | 1.000 | — | — | — | — | 1.000 | — | — |
 | BM3D (homomorphic) | 18.4 | 1.091 | 0.243 | 0.850 | 1.405 | 1.43 | 0.879 | 0.684 | 0.0010 | 1.5 |
 | PPB | 77.4 | 1.018 | 0.118 | 0.930 | 1.294 | 4.35 | 0.769 | 0.665 | 0.0015 | 12.8 |
 | SAR-BM3D | 9.1 | 0.999 | 0.345 | 0.897 | 1.900 | 0.27 | 0.928 | 0.632 | 0.0013 | 47.9 |
@@ -30,9 +30,16 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 | TBOG + SAR term (optical) | 2447.7 | 1.044 | 0.021 | 0.953 | 1.106 | 4.05 | 0.940 | 0.930 | 0.0030 | 164.7 |
 | TBOG + fallback (optical) | 1910.8 | 1.033 | 0.024 | 0.965 | 1.100 | 3.47 | 0.964 | 0.723 | 0.0024 | 163.2 |
 | TBOG + SAR term + fallback (optical) | 1033.6 | 1.043 | 0.032 | 0.950 | 1.120 | 3.15 | 0.964 | 0.745 | 0.0023 | 165.2 |
+| AEF (optical) | 455.1 | 0.947 | 0.049 | 1.059 | 1.081 | 6.45 | -0.008 | 0.003 | 0.0056 | 23.2 |
+| AEF + SAR term (optical) | 3425.9 | 1.017 | 0.018 | 0.978 | 1.107 | 4.08 | 0.938 | 0.748 | 0.0022 | 25.6 |
 
 \* MERLIN with a synthetic uniform phase (Village is amplitude only), stripmap weights.
 TBOG variants use the FANS output as SAR reference, `sigma_pilot = 0.35` (see `docs/tbog.md`).
+AEF uses the 2017 embeddings (10 m) registered to the clip with `experiments/village/register_aef.py`
+(rotation −11°, pixel size 1.24 m, NCC 0.64 with Sentinel-2): each embedding pixel covers ~8 × 8 clip
+pixels, so AEF alone blurs all structures (EPI ≈ 0); with the SAR term it reaches ENL 3426 and EPI 0.94.
+
+![AEF registration](figures/village_aef_registration.png)
 
 ![outputs](figures/village_outputs.png)
 ![ratio images](figures/village_ratio_images.png)

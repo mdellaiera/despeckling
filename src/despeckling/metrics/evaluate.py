@@ -37,9 +37,14 @@ def evaluate(
     if noisy.shape != filtered.shape:
         raise ValueError(f"Shapes differ: {noisy.shape} vs {filtered.shape}.")
 
-    ratio = nr.ratio_image(noisy, filtered)
-    log_filtered = np.log(filtered + 1e-12)
-    out: dict[str, float] = {}
+    # Floor for the log-domain metrics: a few zero-valued output pixels (e.g. border
+    # artefacts) would otherwise dominate log-PSNR / SSIM (ln 1e-12 = -28). The number of
+    # floored pixels is reported as "n_floored".
+    floor = 1e-3 * float(np.median(noisy[noisy > 0]))
+    out: dict[str, float] = {"n_floored": float(np.sum(filtered < floor))}
+    filtered_safe = np.maximum(filtered, floor)
+    ratio = nr.ratio_image(noisy, filtered_safe)
+    log_filtered = np.log(filtered_safe)
 
     if homogeneous is not None:
         out["enl"] = nr.enl(filtered, homogeneous)
@@ -61,11 +66,11 @@ def evaluate(
         guide = rgb2gray(optical) if np.ndim(optical) == 3 else np.asarray(optical, dtype=np.float64)
         out["nmi_ratio_optical"] = info.normalized_mutual_information(np.log(ratio + 1e-12), guide, bins)
         out["nmi_filtered_optical"] = info.normalized_mutual_information(log_filtered, guide, bins)
-        out["nmi_noisy_optical"] = info.normalized_mutual_information(np.log(noisy + 1e-12), guide, bins)
+        out["nmi_noisy_optical"] = info.normalized_mutual_information(np.log(np.maximum(noisy, floor)), guide, bins)
 
     if reference is not None:
         reference = np.asarray(reference, dtype=np.float64)
-        log_ref = np.log(reference + 1e-12)
+        log_ref = np.log(np.maximum(reference, floor))
         out["psnr_log"] = fr.psnr(log_ref, log_filtered)
         out["ssim_log"] = fr.ssim(log_ref, log_filtered, data_range=float(log_ref.max() - log_ref.min()))
         out["despeckling_gain"] = fr.despeckling_gain(reference, noisy, filtered)

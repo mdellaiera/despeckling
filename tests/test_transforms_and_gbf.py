@@ -88,3 +88,24 @@ def test_homogeneity_map_separates_speckle_from_structure():
     f = homogeneity_map(reflectivity * rng.exponential(1.0, reflectivity.shape))
     assert f[:, 20:90].mean() > 0.8
     assert f[:, 160:240].mean() < 0.1
+
+
+def test_load_sentinel1_scene_reference_and_looks(tmp_path, monkeypatch):
+    """Synthetic stack: reference ~ reflectivity, measured looks ~ ENL of each date."""
+    import despeckling.datasets as D
+
+    rng = np.random.default_rng(0)
+    looks, T = 4.4, 12
+    reflectivity = np.ones((64, 64)); reflectivity[:, 32:] = 5.0
+    stack = reflectivity * rng.gamma(looks, 1 / looks, (T, 64, 64))
+    dates = (np.datetime64("2017-06-01") + 6 * np.arange(T)).astype(str)
+    np.savez(tmp_path / "toy_s1_2017.npz", sar_stack=stack, dates=dates, eo=np.zeros((64, 64, 3)),
+             embeddings=np.zeros((64, 64, 64)))
+    monkeypatch.setattr(D, "DATA_DIR", tmp_path)
+
+    scene = D.load_sentinel1_scene("toy", 2017, window_days=90)
+    assert int(scene.extra["n_reference"]) == T - 1
+    np.testing.assert_allclose(scene.extra["reference"][:, 5:28].mean(), 1.0, rtol=0.02)
+    # ratio ENL: L * (residual reference speckle) -> slightly below L
+    assert 3.5 < scene.looks < 4.6
+    assert scene.sar.shape == (64, 64)

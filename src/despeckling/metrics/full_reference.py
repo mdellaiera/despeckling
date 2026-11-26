@@ -86,8 +86,19 @@ def pratt_fom(reference_edges: np.ndarray, detected_edges: np.ndarray, alpha: fl
     return float(np.sum(1.0 / (1.0 + alpha * distance[det] ** 2)) / max(n_ref, n_det))
 
 
-def edge_map(image: np.ndarray, sigma: float = 2.0, low: float | None = None, high: float | None = None) -> np.ndarray:
-    """Canny edge map (needs scikit-image). Apply it to log-intensity for SAR images."""
+def edge_map(
+    image: np.ndarray,
+    sigma: float = 2.0,
+    low: float | None = None,
+    high: float | None = None,
+    use_quantiles: bool = False,
+) -> np.ndarray:
+    """Canny edge map (needs scikit-image). Apply it to log-intensity for SAR images.
+
+    With `use_quantiles=True`, `low` / `high` are quantiles of the gradient magnitude
+    (e.g. 0.8 / 0.9), which gives comparable edge densities across images.
+    """
     from skimage.feature import canny
 
-    return canny(np.asarray(image, dtype=np.float64), sigma=sigma, low_threshold=low, high_threshold=high)
+    return canny(np.asarray(image, dtype=np.float64), sigma=sigma, low_threshold=low, high_threshold=high,
+                 use_quantiles=use_quantiles)

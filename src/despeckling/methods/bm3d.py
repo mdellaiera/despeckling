@@ -17,7 +17,9 @@ class BM3D(BaseFilter):
     * domain="log": homomorphic filtering of linear L-look amplitude. The log-amplitude
       speckle has a known standard deviation sqrt(trigamma(L)) / 2 (= 0.641 for L = 1),
       used as `sigma_psd` unless given, and a known bias (digamma(L) - ln L) / 2, which
-      is removed after filtering.
+      is removed after filtering. With spatially correlated speckle (e.g. GRD products),
+      the effective number of independent looks used for the noise level can be lower
+      than the ENL of the marginal distribution: pass the latter as `bias_looks`.
     """
 
     name = "bm3d"
@@ -35,6 +37,7 @@ class BM3D(BaseFilter):
         stage: str = "all",
         domain: str = "amplitude",
         L: float = 1,
+        bias_looks: float | None = None,
     ) -> np.ndarray:
         if not isinstance(sar, np.ndarray):
             raise TypeError(f"`sar` must be a numpy array, got {type(sar)}.")
@@ -69,7 +72,8 @@ class BM3D(BaseFilter):
             floor = 1e-6 * max(float(amplitude.max()), 1e-12)
             log_amplitude = np.log(np.maximum(amplitude, floor))
             filtered_log = bm3d.bm3d(log_amplitude, sigma_psd=sigma_psd, stage_arg=self._STAGES[stage])
-            bias = (digamma(L) - np.log(L)) / 2
+            bl = L if bias_looks is None else bias_looks
+            bias = (digamma(bl) - np.log(bl)) / 2
             filtered_amplitude = np.exp(np.asarray(filtered_log) - bias)
         else:
             filtered_amplitude = bm3d.bm3d(

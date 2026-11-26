@@ -195,8 +195,38 @@ Main findings:
   other sensors; MERLIN needs SLC data). SAR-CAM has no published weights.
 
 Details, ratio images and per-method notes: [docs/results_village.md](docs/results_village.md).
+
+### Sentinel-1 scene with a multitemporal reference
+
+The same village seen by Sentinel-1 (IW GRD VV, 16 July 2017, 10 m, ENL 4.9). The reference
+is the mean of the 14 other acquisitions of the same orbit within ±45 days, which allows
+full-reference metrics (log-intensity PSNR / SSIM, Pratt's FOM). The optical guide and the
+AlphaEarth Foundations embeddings are from the same year, on the same grid.
+
+| Method | Optical | PSNR log (dB) ↑ | SSIM log ↑ | EPI ref ↑ | FOM ↑ | ENL ↑ |
+|---|:---:|---:|---:|---:|---:|---:|
+| Noisy | | 23.98 | 0.523 | 0.857 | 0.771 | 4.7 |
+| BM3D (homomorphic) | | 27.80 | 0.745 | 0.754 | 0.776 | 22 |
+| PPB | | 27.95 | 0.743 | 0.845 | 0.757 | 193 |
+| SAR-BM3D | | 26.55 | 0.687 | 0.866 | 0.806 | 10 |
+| FANS | | 27.71 | 0.723 | 0.734 | 0.744 | 22 |
+| GBF | ✓ | 26.42 | 0.671 | 0.854 | 0.607 | 195 |
+| GNLM | ✓ | 27.98 | 0.738 | 0.840 | 0.726 | 580 |
+| TBOG | ✓ | 26.77 | 0.669 | 0.394 | 0.694 | 239 |
+| TBOG + SAR term + fallback | ✓ | 27.45 | 0.702 | 0.731 | 0.727 | 191 |
+| AEF | ✓ | 27.24 | 0.727 | 0.440 | 0.574 | 10 870 |
+| **AEF + SAR term** | ✓ | **28.82** | **0.772** | 0.718 | 0.685 | 1 152 |
+
+- **AEF + SAR term is the closest to the reference** (+4.8 dB over the noisy image).
+- **GRD speckle is spatially correlated** (lag-1 autocorrelation 0.7), so each baseline's
+  noise-level L was swept and set to its best value.
+- **Not reported here:** the M-index and the intensity despeckling gain are not valid for
+  this data, and SAR2SAR, Speckle2Void and MERLIN (trained on single-look TerraSAR-X) are
+  not applicable.
+
+Full table and discussion: [docs/results_village_s1.md](docs/results_village_s1.md).
 Reproduce with:
 
 ```bash
-bash experiments/village/run_all.sh
+bash experiments/run_all.sh village       # or village_s1
 ```

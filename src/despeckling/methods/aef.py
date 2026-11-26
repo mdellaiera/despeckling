@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-os.environ["JAX_PLATFORM_NAME"] = "cpu"
+os.environ.setdefault("JAX_PLATFORM_NAME", "cpu")  # set JAX_PLATFORM_NAME=gpu to use the GPU
 
 import numpy as np
 import jax.numpy as jnp
@@ -11,7 +11,8 @@ from despeckling.ops.nlm import despeckle
 
 
 class AEF(BaseFilter):
-    """Wrapper around the AEF despeckling method."""
+    """Non-local mean of the SAR image guided by AlphaEarth Foundations embeddings
+    (Dellaiera & Mouthaan, IGARSS 2026): eq. (11) with the 64-D embedding as descriptor."""
 
     name = "aef"
 
@@ -22,7 +23,11 @@ class AEF(BaseFilter):
         sigma_distance: float = 0.1,
         radius_despeckling: int = 30,
         n_blocks: int = 10,
+        pilot: np.ndarray | None = None,
+        sigma_pilot: float | None = None,
     ) -> np.ndarray:
+        """`sar` and the optional SAR `pilot` must be in the same domain (see
+        `despeckling.ops.nlm.despeckle`). Returns an array of the shape of `sar`."""
         if not isinstance(sar, np.ndarray):
             raise TypeError(f"`sar` must be a numpy array, got {type(sar)}.")
 
@@ -44,7 +49,8 @@ class AEF(BaseFilter):
                 f"Got SAR {sar.shape} and embeddings {embeddings.shape}."
             )
 
-        input_sar = jnp.asarray(sar, dtype=jnp.float32)
+        squeeze = sar.ndim == 2
+        input_sar = jnp.asarray(sar[..., None] if squeeze else sar, dtype=jnp.float32)
         input_embeddings = jnp.asarray(embeddings, dtype=jnp.float32)
 
         filtered = despeckle(
@@ -53,6 +59,39 @@ class AEF(BaseFilter):
             sigma_distance=sigma_distance,
             radius_despeckling=radius_despeckling,
             n_blocks=n_blocks,
+            pilot=None if pilot is None else jnp.asarray(pilot, dtype=jnp.float32).reshape(input_sar.shape),
+            sigma_pilot=sigma_pilot,
         )
+        filtered = np.asarray(filtered)
+        return filtered[..., 0] if squeeze else filtered
 
-        return np.asarray(filtered)
+    def filter_amplitude(
+        self,
+        amplitude: np.ndarray,
+        embeddings: np.ndarray,
+        looks: float = 1,
+        debias: bool = True,
+        sar_reference: np.ndarray | None = None,
+        sigma_pilot: float | None = None,
+        **params,
+    ) -> np.ndarray:
+        """Despeckle *linear* amplitude: `log_normalize` -> `filter` -> linear amplitude.
+
+        Same conventions as `TBOG.filter_amplitude`: `debias` removes the log-domain bias
+        of L-look speckle; `sar_reference` + `sigma_pilot` (natural-log amplitude units)
+        add a SAR similarity term computed on a SAR-only despeckled image.
+        """
+        from despeckling.transforms import inverse_log_normalize, log_normalize
+
+        amplitude2d = np.squeeze(np.asarray(amplitude, dtype=np.float64))
+        x, norm = log_normalize(amplitude2d)
+        scale = norm["max"] - norm["min"]
+        if sigma_pilot is not None:
+            if sar_reference is None:
+                raise ValueError("`sigma_pilot` needs `sar_reference`.")
+            reference = np.abs(np.squeeze(np.asarray(sar_reference, dtype=np.float64)))
+            params = {**params, "pilot": (20.0 * np.log1p(reference) - norm["min"]) / scale,
+                      "sigma_pilot": 20.0 * sigma_pilot / scale}
+        out = self.filter(x, np.asarray(embeddings), **params)
+        out = inverse_log_normalize(out, norm, looks=looks if debias else None)
+        return out[..., None] if np.ndim(amplitude) == 3 else out
