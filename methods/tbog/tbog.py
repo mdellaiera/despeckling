@@ -2,7 +2,8 @@ import jax
 import jax.numpy as jnp
 from typing import List
 import logging
-from scripts.texture_descriptor import compute_texture_descriptor
+import numpy as np
+from scripts.texture_descriptor import compute_texture_descriptor, rgb2lab
 from scripts.mubf import MUBF
 from scripts.despeckle import despeckle
 import time
@@ -20,9 +21,9 @@ class TBOG:
         
         Parameters:
         sar : jnp.ndarray
-            Input SAR image of shape (H, W, 1).
+            Input SAR image of shape (H, W, 1), pre-processed (e.g. log + min-max normalisation).
         eo : jnp.ndarray
-            Input optical image of shape (H, W, 3) or (H, W, 1).
+            Input optical image of shape (H, W, 3) (RGB in [0, 1]) or (H, W, 1).
         """
         assert sar.ndim == 3 and sar.shape[-1] == 1, "SAR image should be (H, W, 1)"
         assert eo.ndim == 3 and eo.shape[-1] in [1, 3], "Optical image should be (H, W, 1) or (H, W, 3)"
@@ -50,13 +51,18 @@ class TBOG:
         """
         time_start_tbog = time.time()
 
-        input_sar = jnp.array(sar, dtype=jnp.float32)[..., None]
+        input_sar = jnp.array(sar, dtype=jnp.float32)
+        if input_sar.ndim == 2:
+            input_sar = input_sar[..., None]  # (H, W) -> (H, W, 1)
         input_eo = jnp.array(eo, dtype=jnp.float32)
         self._check_inputs(input_sar, input_eo)
 
+        # Texture descriptor on the Lab-CIE image (paper, Sec. III-A); EO RGB expected in [0, 1].
+        descriptor_input = rgb2lab(np.asarray(eo)).astype(np.float32) if input_eo.shape[-1] == 3 else input_eo
+
         logging.info("Computing texture descriptor...")
         time_start_descriptor = time.time()
-        descriptor = compute_texture_descriptor(img=eo, radius=radius_descriptor)
+        descriptor = compute_texture_descriptor(img=jnp.asarray(descriptor_input), radius=radius_descriptor)
         if jnp.isnan(descriptor).any():
             logging.info("Warning: NaN values found in texture descriptor. Replacing with zeros.")
             descriptor = jnp.nan_to_num(descriptor, nan=0.0)
