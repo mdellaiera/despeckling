@@ -18,7 +18,6 @@ from despeckling.config import load_config
 from despeckling.datasets import load_village
 from despeckling.methods import get_method
 from despeckling.paths import RESULTS_DIR
-from despeckling.transforms import inverse_log_normalize, log_normalize
 
 # Scene-specific settings. Village is single-look linear amplitude; the optical guide
 # is 8-bit RGB (scaled to [0, 255] for GBF / GNLM, whose parameters assume that range).
@@ -69,9 +68,7 @@ def run(name: str) -> dict:
     elif name == "speckle2void":
         out = Method(ext["checkpoint_path"], ext["libraries_path"]).filter(sar, **params)
     elif name == "tbog":
-        sar_log, norm = log_normalize(sar)
-        out = Method().filter(sar=sar_log, eo=eo, **params)
-        out = inverse_log_normalize(np.asarray(out), norm)
+        out = Method().filter_amplitude(sar, eo, looks=scene.looks, debias=True, **params)
     else:
         raise KeyError(name)
     elapsed = time.time() - t0

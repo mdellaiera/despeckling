@@ -17,6 +17,22 @@ $ pip install -e . --no-deps
 * Optical RGB image in [0, 1]. The texture descriptor is computed in Lab-CIE; the
   optical guide of the MUBF is the RGB average.
 
+## Python API
+
+```python
+from despeckling.methods.tbog import TBOG
+
+# linear single-look amplitude in, linear amplitude out (pre-processing and bias correction included)
+out = TBOG().filter_amplitude(amplitude, eo, looks=1, debias=True, radius_descriptor=7, sigma_spatial=5,
+                              sigma_guides=[0.001, 0.01], gamma_guides=[1.0, 1.0], alpha=5, n_iterations=100,
+                              n_blocks_mubf=10, sigma_distance=5, radius_despeckling=50, n_blocks_despeckling=20)
+```
+
+TBOG averages in the log domain, which estimates the geometric mean of the speckle and is
+biased low (factor 0.749 in amplitude for L = 1). `debias=True` removes this known bias
+(`despeckling.transforms.inverse_log_normalize(..., looks=L)`). The results in the paper
+were produced without it.
+
 ## Command line (Table I of the paper)
 
 ```bash

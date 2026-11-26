@@ -102,4 +102,33 @@ class TBOG:
         logging.info(f"Total despeckling process completed in {time_end_tbog - time_start_tbog:.2f} seconds.")
 
         return sar_filtered
-    
+
+    def filter_amplitude(self, amplitude, eo, looks: float = 1, debias: bool = True, **params) -> np.ndarray:
+        """Despeckle a *linear* amplitude image end to end.
+
+        Applies the pre-processing of the paper (`log_normalize`: 20 ln(1 + A), min-max
+        to [0, 1]), runs `filter`, and maps the result back to linear amplitude. TBOG
+        averages in the log domain, which estimates the geometric mean of the speckle
+        and is biased low (by exp((digamma(L) - ln L) / 2) = 0.749 in amplitude for
+        L = 1). With `debias=True` this known bias is removed, so the output estimates
+        the underlying amplitude sqrt(R).
+
+        Parameters
+        ----------
+        amplitude:
+            Linear SAR amplitude, shape (H, W) or (H, W, 1).
+        eo:
+            Optical RGB image in [0, 1], shape (H, W, 3).
+        looks:
+            Number of looks of `amplitude` (used for the bias correction).
+        debias:
+            Remove the log-domain bias.
+        **params:
+            Parameters of `filter`.
+        """
+        from despeckling.transforms import inverse_log_normalize, log_normalize
+
+        x, norm = log_normalize(np.squeeze(np.asarray(amplitude)))
+        out = np.asarray(self.filter(sar=x, eo=eo, **params))
+        out = inverse_log_normalize(out, norm, looks=looks if debias else None)
+        return out if np.ndim(amplitude) == 3 else np.squeeze(out, axis=-1)

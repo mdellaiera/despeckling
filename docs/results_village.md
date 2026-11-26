@@ -26,7 +26,7 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 | Speckle2Void | 34.8 | 0.956 | 0.177 | 0.983 | 1.440 | 3.02 | 0.998 | 0.734 | 0.0013 | 3.8 |
 | GBF (optical) | 85.8 | 0.832 | 0.113 | 1.147 | 1.265 | 2.52 | 0.929 | 0.607 | 0.0032 | 54.5 |
 | GNLM (optical) | 223.6 | 1.016 | 0.070 | 0.971 | 1.146 | 5.39 | 0.636 | 0.501 | 0.0021 | 22.9 |
-| TBOG (optical) | 2440.1 | 0.577 | 0.021 | 1.736 | 1.082 | 7.06 | 0.403 | 0.060 | 0.0023 | 167.2 |
+| TBOG (optical) | 2450.4 | 1.032 | 0.021 | 0.970 | 1.082 | 6.87 | 0.403 | 0.107 | 0.0023 | 191.5 |
 
 \* MERLIN with a synthetic uniform phase (Village is amplitude only), stripmap weights.
 
@@ -42,6 +42,7 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 | SAR-BM3D | ✅ | Best M-index (0.27), mild smoothing (ENL 9). |
 | FANS | ✅ | ENL 78 with the best EPI among the non-guided methods. |
 | Speckle2Void | ✅ | Fixed: the model works on **intensity** with norm = 1e5, clip = 5e5 (it was given amplitude with norm = 100). ENL 35, EPI ≈ 1. |
+| TBOG | ✅ | Run end to end from linear amplitude with `filter_amplitude` (log-normalisation, Table I parameters, log-bias correction). |
 | GBF | ✅ | Matches the paper (Verdoliva et al., 2015). The guided filter averages amplitude, so flat areas are ~17 % darker in intensity (mean ratio 0.83). |
 | GNLM | ✅ | ENL 224. |
 | SAR2SAR | ⚠️ Runs, poor transfer | Zero-valued pixels made the network output explode (values above 5e7); the input is now clipped to the training range. It still barely denoises this sensor (ENL 1.5) and boosts bright targets. |
@@ -52,5 +53,5 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 ## Observations on TBOG (IGARSS 2026 settings)
 
 - **Speckle suppression is by far the strongest** (ENL 2440). But the M-index (7.1), EPI (0.40) and ESI (0.06) are the worst of all methods, and the ratio image shows building structure. In this metric set, TBOG removes real detail together with the speckle.
-- **Intensity mean ratio is 0.58:** averaging in the log domain estimates the geometric mean, which is biased low. Adding back the log bias, as homomorphic BM3D does, would fix it.
+- **Radiometric bias (fixed):** TBOG averages in the log domain, which estimates the geometric mean, biased low by exp((digamma(L) - ln L)/2) = 0.749 in amplitude for L = 1. Without correction the intensity mean ratio was 0.58. `TBOG.filter_amplitude(..., looks=L, debias=True)` removes the known bias, giving 1.03 with no other metric changed (ENL, EPI and NMI are invariant to a constant gain).
 - **ENL on its own favours over-smoothing.** Reporting M-index, EPI and the ratio image next to it gives a fairer comparison than ENL / SD / EPI alone (Table II of the paper).

@@ -59,3 +59,20 @@ def test_mean_enl_and_sigmoid():
     intensity = rng.exponential(1.0, (256, 256))
     assert mean_enl(intensity, [7, 15, 31]).mean() == pytest.approx(1.0, abs=0.15)
     assert soft_classification(np.array([0.64]), 7, 0.64)[0] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("looks", [1, 4])
+def test_inverse_log_normalize_removes_log_domain_bias(looks):
+    """Averaging log_normalize(A) over speckle estimates the geometric mean; looks=L undoes it."""
+    from scipy.special import digamma
+
+    rng = np.random.default_rng(0)
+    reflectivity = 1e4                                     # A >> 1, so ln(1 + A) ~ ln A
+    amplitude = np.sqrt(reflectivity * rng.gamma(looks, 1.0 / looks, (512, 512)))
+    x, params = T.log_normalize(amplitude)
+    averaged = np.full_like(x, x.mean())                   # ideal log-domain smoother
+    biased = T.inverse_log_normalize(averaged, params)
+    corrected = T.inverse_log_normalize(averaged, params, looks=looks)
+    expected_ratio = np.exp((digamma(looks) - np.log(looks)) / 2)   # 0.749 for L = 1
+    assert biased.mean() / np.sqrt(reflectivity) == pytest.approx(expected_ratio, rel=0.01)
+    assert corrected.mean() / np.sqrt(reflectivity) == pytest.approx(1.0, rel=0.01)

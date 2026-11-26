@@ -67,10 +67,28 @@ def log_normalize(amplitude: np.ndarray) -> tuple[np.ndarray, dict]:
     return (x - lo) / (hi - lo + EPS), {"min": lo, "max": hi}
 
 
-def inverse_log_normalize(x: np.ndarray, params: dict) -> np.ndarray:
-    """Inverse of `log_normalize`: back to linear amplitude."""
+def log_amplitude_bias(looks: float) -> float:
+    """E[ln A] - ln sqrt(R) for L-look speckle: (digamma(L) - ln L) / 2 (= -0.2886 for L = 1)."""
+    from scipy.special import digamma
+
+    return float((digamma(looks) - np.log(looks)) / 2.0)
+
+
+def inverse_log_normalize(x: np.ndarray, params: dict, looks: float | None = None) -> np.ndarray:
+    """Inverse of `log_normalize`: back to linear amplitude.
+
+    If `looks` is given, `x` is assumed to be an average over speckle samples in the
+    log domain (e.g. the output of a filter applied to `log_normalize(amplitude)`).
+    Such an average estimates E[ln A], which is biased by `log_amplitude_bias(looks)`
+    (the geometric mean is darker than the true amplitude); the bias is removed so that
+    the result estimates the underlying amplitude sqrt(R). The correction is exact for
+    ln A and approximate for ln(1 + A) when A is not much larger than 1.
+    """
     lo, hi = params["min"], params["max"]
-    return np.expm1((np.asarray(x) * (hi - lo) + lo) / 20.0)
+    raw = np.asarray(x) * (hi - lo) + lo          # = 20 ln(1 + A)
+    if looks is not None:
+        raw = raw - 20.0 * log_amplitude_bias(looks)
+    return np.expm1(raw / 20.0)
 
 
 # --- generic -------------------------------------------------------------------------
