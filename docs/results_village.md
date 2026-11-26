@@ -1,0 +1,56 @@
+# Baselines on the Village scene
+
+Village: 512 × 512 single-look linear amplitude with an 8-bit RGB optical guide (GNLM
+repository, `clip_T1.mat`). Reproduce with:
+
+```bash
+bash experiments/village/run_all.sh        # each method in its own conda env, then evaluate
+```
+
+All metrics are on **linear intensity**:
+- **On the homogeneous area of the clip:** ENL, mean ratio, SSI, ratio mean and ratio ENL.
+- **On the urban box (rows 128–320, columns 192–416):** EPI, against the noisy image.
+- **On the whole image:** M-index, ESI and NMI.
+
+Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
+
+| Method | ENL ↑ | mean ratio (1) | SSI ↓ | ratio mean (1) | ratio ENL (1) | M-index ↓ | EPI urban ↑ | ESI-H | NMI(ratio, optical) ↓ | time (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Noisy (L=1) | 1.1 | 1.000 | 1.000 | — | — | — | — | 1.000 | — | — |
+| BM3D (homomorphic) | 18.4 | 1.091 | 0.243 | 0.850 | 1.405 | 1.43 | 0.879 | 0.684 | 0.0010 | 1.5 |
+| PPB | 77.4 | 1.018 | 0.118 | 0.930 | 1.294 | 4.35 | 0.769 | 0.665 | 0.0015 | 12.8 |
+| SAR-BM3D | 9.1 | 0.999 | 0.345 | 0.897 | 1.900 | 0.27 | 0.928 | 0.632 | 0.0013 | 47.9 |
+| FANS | 77.9 | 1.040 | 0.118 | 0.937 | 1.205 | 2.53 | 0.964 | 0.745 | 0.0020 | 8.1 |
+| SAR2SAR | 1.5 | 1.067 | 0.846 | 0.897 | 2.798 | 3.70 | 0.517 | 2.457 | 0.0030 | 0.8 |
+| MERLIN* | 4.2 | 1.456 | 0.511 | 0.688 | 1.595 | 1.91 | 0.449 | 0.906 | 0.0012 | 1.5 |
+| Speckle2Void | 34.8 | 0.956 | 0.177 | 0.983 | 1.440 | 3.02 | 0.998 | 0.734 | 0.0013 | 3.8 |
+| GBF (optical) | 85.8 | 0.832 | 0.113 | 1.147 | 1.265 | 2.52 | 0.929 | 0.607 | 0.0032 | 54.5 |
+| GNLM (optical) | 223.6 | 1.016 | 0.070 | 0.971 | 1.146 | 5.39 | 0.636 | 0.501 | 0.0021 | 22.9 |
+| TBOG (optical) | 2440.1 | 0.577 | 0.021 | 1.736 | 1.082 | 7.06 | 0.403 | 0.060 | 0.0023 | 167.2 |
+
+\* MERLIN with a synthetic uniform phase (Village is amplitude only), stripmap weights.
+
+![outputs](figures/village_outputs.png)
+![ratio images](figures/village_ratio_images.png)
+
+## Status of each baseline
+
+| Method | Status | Notes |
+|---|---|---|
+| BM3D | ✅ | Homomorphic mode (`domain="log"`): sigma = sqrt(trigamma(L))/2 and the log bias is removed. Clean ratio image. |
+| PPB | ✅ | Strong smoothing (ENL 77); slight structure in the ratio image along edges. |
+| SAR-BM3D | ✅ | Best M-index (0.27), mild smoothing (ENL 9). |
+| FANS | ✅ | ENL 78 with the best EPI among the non-guided methods. |
+| Speckle2Void | ✅ | Fixed: the model works on **intensity** with norm = 1e5, clip = 5e5 (it was given amplitude with norm = 100). ENL 35, EPI ≈ 1. |
+| GBF | ✅ | Matches the paper (Verdoliva et al., 2015). The guided filter averages amplitude, so flat areas are ~17 % darker in intensity (mean ratio 0.83). |
+| GNLM | ✅ | ENL 224. |
+| SAR2SAR | ⚠️ Runs, poor transfer | Zero-valued pixels made the network output explode (values above 5e7); the input is now clipped to the training range. It still barely denoises this sensor (ENL 1.5) and boosts bright targets. |
+| MERLIN | ⚠️ Approximate | Needs SLC data. With a synthetic phase it runs but denoises weakly (ENL 4.2), shows patch-grid artefacts and has a mean bias. Needs real SLC data. |
+| SAR-CAM | ❌ | No pretrained weights are published ("Add pretrained models" is still a to-do in the upstream README). It would need training. |
+| Fuse-MERLIN | — | Not implemented. |
+
+## Observations on TBOG (IGARSS 2026 settings)
+
+- **Speckle suppression is by far the strongest** (ENL 2440). But the M-index (7.1), EPI (0.40) and ESI (0.06) are the worst of all methods, and the ratio image shows building structure. In this metric set, TBOG removes real detail together with the speckle.
+- **Intensity mean ratio is 0.58:** averaging in the log domain estimates the geometric mean, which is biased low. Adding back the log bias, as homomorphic BM3D does, would fix it.
+- **ENL on its own favours over-smoothing.** Reporting M-index, EPI and the ratio image next to it gives a fairer comparison than ENL / SD / EPI alone (Table II of the paper).

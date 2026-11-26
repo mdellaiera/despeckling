@@ -9,12 +9,13 @@ external:
   libraries_path: external/speckle2void/libraries
 
 parameters:
-  norm: 100.0
+  norm: 100000.0
+  clip: 500000.0
 
 input:
   type: complex
   domain: amplitude
-  description: "Speckle2Void is applied to the SAR amplitude."
+  description: "Linear amplitude or SLC; the model works on intensity (|z|^2), trained on decorrelated TerraSAR-X SLC."
 
 output:
   type: real
@@ -29,4 +30,5 @@ notes:
   - "Speckle2Void is provided by the external speckle2void repository."
   - "Expected checkpoint path: external/speckle2void/s2v_checkpoint/model.ckpt-299999"
   - "Expected libraries path: external/speckle2void/libraries"
-  - "This wrapper returns a real-valued denoised amplitude, not a complex SAR image."
+  - "This wrapper returns the despeckled amplitude (sqrt of the predicted intensity)."
+  - "norm and clip are the values of the authors' prediction notebook."

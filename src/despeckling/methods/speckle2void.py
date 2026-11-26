@@ -36,21 +36,26 @@ class Speckle2Void(BaseFilter):
     def filter(
         self,
         sar: np.ndarray,
-        norm: float,
+        norm: float = 100000.0,
+        clip: float = 500000.0,
     ) -> np.ndarray:
         """Apply Speckle2Void despeckling.
+
+        The released checkpoint was trained on TerraSAR-X **intensity** (|z|^2) of
+        decorrelated SLC data, normalised by `norm` = 1e5, with values above `clip` = 5e5
+        treated as point targets (values of the prediction notebook).
 
         Parameters
         ----------
         sar:
-            Complex-valued SAR image. Accepted shape: (H, W) or (H, W, 1).
-        norm:
-            Normalization factor used by the Speckle2Void model.
+            Linear amplitude or complex SAR image, shape (H, W) or (H, W, 1).
+        norm, clip:
+            Intensity normalisation and clipping used by the model.
 
         Returns
         -------
         np.ndarray
-            Real-valued denoised SAR amplitude image.
+            Despeckled amplitude (sqrt of the predicted intensity), same shape as the input.
         """
         if not isinstance(sar, np.ndarray):
             raise TypeError(f"`sar` must be a numpy array, got {type(sar)}.")
@@ -80,8 +85,8 @@ class Speckle2Void(BaseFilter):
         else:
             tf.compat.v1.reset_default_graph()
 
-        amplitude = np.abs(sar).astype(np.float32, copy=False)
-        input_image = amplitude.reshape((1, amplitude.shape[0], amplitude.shape[1], 1))
+        intensity = (np.abs(sar).astype(np.float64) ** 2).astype(np.float32)
+        input_image = intensity.reshape((1, intensity.shape[0], intensity.shape[1], 1))
 
         model = Speckle2V(
             "./",
@@ -95,7 +100,7 @@ class Speckle2Void(BaseFilter):
             k_penalty_tv=5e-5,
             shift_list=[3, 1],
             prob=[0.9, 0.1],
-            clip=500000,
+            clip=clip,
             norm=norm,
             L_noise=1,
         )
@@ -104,7 +109,7 @@ class Speckle2Void(BaseFilter):
         model.load_weights()
 
         output = model.predict(input_image)
-        output = np.asarray(output).squeeze()
+        output = np.sqrt(np.maximum(np.asarray(output, dtype=np.float64).squeeze(), 0.0))
 
         if len(original_shape) == 3 and original_shape[-1] == 1:
             output = output[..., np.newaxis]

@@ -1,0 +1,22 @@
+# Speckle2Void (Molini et al., 2020) needs TensorFlow 1.x, hence Python 3.7.
+name: despeckling_speckle2void
+channels:
+  - conda-forge
+dependencies:
+  - python=3.7
+  - pip
+  - pip:
+      - tensorflow==1.15.5
+      - keras==2.3.1
+      - h5py==2.10.0
+      - numpy==1.18.5
+      - scipy==1.4.1
+      - scikit-image==0.16.2
+      - tifffile==2020.9.3
+      - csbdeep==0.6.3
+      - matplotlib==3.3.4
+      - pillow==8.4.0
+      - termcolor
+      - tqdm
+      - pyyaml
+      - protobuf==3.20.3

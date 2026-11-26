@@ -12,7 +12,6 @@ $ pip install -e . --no-deps
 |---|---|---|
 | `eval.yml` | `despeckling_eval` | metrics, `pytest`, `notebooks/metrics/` |
 | `tbog.yml` | `despeckling_tbog` | TBOG (JAX) |
+| `speckle2void.yml` | `despeckling_speckle2void` | Speckle2Void (TensorFlow 1.15, Python 3.7) |
 
-The other method environments are not yet exported. Speckle2Void has none: it needs
-TensorFlow 1.x (Python ≤ 3.7) and the packages listed in
-`external/speckle2void/requirements.txt`.
+The other method environments are not exported yet.

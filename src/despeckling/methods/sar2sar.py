@@ -60,6 +60,21 @@ class SAR2SAR(BaseFilter):
 
         amplitude = np.abs(sar).astype(np.float32, copy=False)
 
+        # The model normalises log(amplitude) with the constants m, M of deepdespeckling
+        # (TerraSAR-X amplitudes ~0.24 .. 24000). Data far outside that range (e.g.
+        # images scaled to [0, 1]) give meaningless outputs.
+        from deepdespeckling.utils.constants import M, m
+        median_log = float(np.median(np.log(amplitude[amplitude > 0])))
+        if not (m <= median_log <= M):
+            raise ValueError(
+                f"SAR2SAR expects linear amplitude in the TerraSAR-X range "
+                f"(log-amplitude in [{m:.2f}, {M:.2f}]); the median log-amplitude of the "
+                f"input is {median_log:.2f}. Do not pass log-scaled or [0, 1]-normalised data."
+            )
+        # Zero / near-zero pixels map to log ~ -13.8, far outside the training range, and
+        # make the network output explode (values > 1e7 around them): clip to [e^m, e^M].
+        amplitude = np.clip(amplitude, np.exp(m), np.exp(M)).astype(np.float32)
+
         denoiser = Sar2SarDenoiserFixed()
 
         output = denoiser.denoise_image(
