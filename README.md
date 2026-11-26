@@ -149,3 +149,54 @@ Each metric is checked against a known answer in `notebooks/metrics/` and `tests
 
 ## Results
 
+Village scene (512 × 512, single-look linear amplitude with an RGB optical guide, from the
+GNLM repository). All metrics are computed on linear intensity:
+
+- **Flat area of the clip:** ENL and the mean ratio of filtered to noisy intensity (ideal 1).
+- **Urban box:** EPI, measured against the noisy image.
+- **Whole image:** M-index and ESI.
+
+| Method | Optical | ENL ↑ | Mean ratio (1) | M-index ↓ | EPI (urban) ↑ | ESI-H | Time (s) |
+|---|:---:|---:|---:|---:|---:|---:|---:|
+| BM3D (homomorphic) |  | 18.4 | 1.091 | 1.43 | 0.879 | 0.684 | 1.5 |
+| PPB |  | 77.4 | 1.018 | 4.35 | 0.769 | 0.665 | 12.8 |
+| SAR-BM3D |  | 9.1 | 0.999 | 0.27 | 0.928 | 0.632 | 47.9 |
+| FANS |  | 77.9 | 1.040 | 2.53 | 0.964 | 0.745 | 8.1 |
+| Speckle2Void |  | 34.8 | 0.956 | 3.02 | 0.998 | 0.734 | 3.8 |
+| SAR2SAR ⚠️ |  | 1.5 | 1.067 | 3.70 | 0.517 | 2.457 | 0.8 |
+| MERLIN ⚠️ |  | 4.2 | 1.456 | 1.91 | 0.449 | 0.906 | 1.5 |
+| GBF | ✓ | 85.8 | 0.832 | 2.52 | 0.929 | 0.607 | 54.5 |
+| GNLM | ✓ | 223.6 | 1.016 | 5.39 | 0.636 | 0.501 | 22.9 |
+| TBOG | ✓ | 2450.4 | 1.032 | 6.87 | 0.403 | 0.107 | 191.5 |
+| **TBOG + SAR term** | ✓ | 2447.7 | 1.044 | 4.05 | 0.940 | 0.930 | 164.7 |
+| TBOG + fallback | ✓ | 1910.8 | 1.033 | 3.47 | 0.964 | 0.723 | 163.2 |
+| TBOG + SAR term + fallback | ✓ | 1033.6 | 1.043 | 3.15 | 0.964 | 0.745 | 165.2 |
+
+TBOG variants use the FANS output as SAR reference (`sigma_pilot = 0.35`). MERLIN uses a
+synthetic phase because the scene is amplitude only.
+
+![Village outputs](docs/figures/village_outputs.png)
+
+Main findings:
+
+- **SAR-only baselines:** FANS gives the best trade-off (ENL 78, EPI 0.96). SAR-BM3D
+  preserves details best (lowest M-index) but smooths little.
+- **Optical-guided baselines:** GBF (re-implemented from the paper) reaches ENL 86 with
+  EPI 0.93. GNLM smooths more (ENL 224) but loses edges (EPI 0.64).
+- **TBOG** gives by far the strongest speckle suppression (ENL 2450). Its final non-local
+  mean only uses the optical descriptor, though, so SAR-only structures are averaged away:
+  EPI 0.40, and buildings are visible in the ratio image.
+- **TBOG + SAR term** also weights pixels by their similarity in a SAR-only despeckled image.
+  It keeps the ENL of TBOG (2448), raises EPI to 0.94 and ESI to 0.93, and lowers the M-index
+  from 6.87 to 4.05;
+  the ratio image no longer shows structure. The ENL soft fallback of GBF gives EPI 0.96
+  at a lower ENL.
+- **Not working on this scene:** SAR2SAR and MERLIN do not transfer to it (pretrained on
+  other sensors; MERLIN needs SLC data). SAR-CAM has no published weights.
+
+Details, ratio images and per-method notes: [docs/results_village.md](docs/results_village.md).
+Reproduce with:
+
+```bash
+bash experiments/village/run_all.sh
+```
