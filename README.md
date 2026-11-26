@@ -51,8 +51,10 @@ Matlab must be installed on your system to use some of these methods. Python can
 | SAR2SAR | Amplitude | No | Yes | [SAR2SAR: a semi-supervised despeckling algorithm for SAR images](https://ieeexplore.ieee.org/document/9399231) | [GitHub](https://github.com/hi-paris/deepdespeckling) |
 | MERLIN   | Complex data | No | Yes | [As if by magic: self-supervised training of deep despeckling networks with MERLIN](https://arxiv.org/abs/2110.13148) | [GitHub](https://github.com/hi-paris/deepdespeckling) |
 | Speckle2void | Amplitude | No | Yes | [Speckle2Void: Deep Self-Supervised SAR Despeckling with Blind-Spot Convolutional Neural Networks](https://arxiv.org/abs/2007.02075) | [GitHub](https://github.com/diegovalsesia/speckle2void) |
-| GBF    | Amplitude | Yes | No | [SAR despeckling guided by an optical image](https://ieeexplore.ieee.org/document/6947286) | No code available online, it has been re-implemented based on the article |
+| GBF    | Amplitude | Yes | No | [Optical-Driven Nonlocal SAR Despeckling](https://doi.org/10.1109/LGRS.2014.2337515) (GRSL 2015; preliminary version: [IGARSS 2014](https://ieeexplore.ieee.org/document/6947286)) | No code available online, it has been re-implemented based on the article |
 | GNLM      | Amplitude | Yes | No | [Guided patch-wise nonlocal SAR despeckling](https://arxiv.org/abs/1811.11872) | [University website](https://github.com/grip-unina/GNLM) |
+| TBOG | Amplitude | Yes | No | Descriptor-guided despeckling of SAR images (IGARSS 2026) | This repository |
+| AEF | Amplitude | Embeddings | No | Same article, guided by AlphaEarth Foundations embeddings | This repository |
 | Fuse-MERLIN   | Complex data | Yes | Yes | [SELF-SUPERVISED LEARNING OF MULTI-MODAL COOPERATION FOR SAR DESPECKLING](https://telecom-paris.hal.science/hal-04676452v1/document) | Please contact the main author to obtain filtered images |
 
 
@@ -69,34 +71,81 @@ git submodule add https://github.com/JK-the-Ko/SAR-CAM.git external/SAR-CAM
 
 ```
 .
-├── dataset
-├── deepdespeckling
-├── despeckling
-├── FANS_v10_linux64
-├── GNLM
-├── ppb
-├── SARBM3D_v10_linux64
-├── SAR-CAM
-└── speckle2void
-
-├── dataset
-6
-├── despeckling
-7
-├── external
-8
-│   ├── deepdespeckling
-9
-│   ├── GNLM
-10
-│   ├── speckle2void
-11
-│   ├── FANS_v10_linux64
-12
-│   ├── SARBM3D_v10_linux64
-13
-│   └── ppb
+├── pyproject.toml            # package definition (src layout)
+├── src/despeckling/
+│   ├── methods/              # one wrapper per method, loaded lazily: get_method("gbf")
+│   ├── ops/                  # shared JAX operators: texture descriptor, MUBF, NLM, ENL, patches
+│   ├── metrics/              # evaluation metrics (no-reference, full-reference, information)
+│   ├── cli/                  # command-line entry points (tbog)
+│   ├── transforms.py         # complex/amplitude/intensity/dB and pre-processing
+│   ├── datasets.py           # scene loaders (Village, Changi)
+│   ├── config.py, paths.py, io.py
+├── configs/methods/          # parameters and external paths of each method
+├── envs/                     # conda environments (one per method + eval)
+├── external/                 # third-party code (submodules and manual downloads)
+├── data/                     # input scenes
+├── notebooks/
+│   ├── methods/              # run each method on Changi
+│   ├── metrics/              # validation of every metric on cases with a known answer
+│   └── dev/                  # exploratory notebooks
+├── tests/                    # pytest suite (metrics, transforms, GBF core)
+├── results/                  # output figures
+└── docs/
 ```
+
+## Installation of the package
+
+Each method has its own conda environment (heavy, conflicting dependencies). Install the
+package in editable mode in every environment you use:
+
+```bash
+$ conda activate despeckling_<method>
+$ pip install -e . --no-deps
+```
+
+The metrics, tests and validation notebooks only need numpy and scipy:
+
+```bash
+$ mamba env create -f envs/eval.yml
+$ conda activate despeckling_eval
+$ pip install -e . --no-deps
+$ pytest
+```
+
+## Usage
+
+```python
+from despeckling.methods import get_method
+from despeckling.config import load_config
+from despeckling.datasets import load_village
+from despeckling import metrics
+from despeckling.transforms import amplitude_to_intensity
+
+scene = load_village()
+cfg = load_config("gbf")
+GBF = get_method("gbf")
+out = GBF(cfg["external"]["matlab_script_path"]).filter(scene.sar, scene.eo * 255, **cfg["parameters"])
+
+scores = metrics.evaluate(
+    amplitude_to_intensity(scene.sar), amplitude_to_intensity(out),
+    looks=scene.looks, homogeneous=scene.regions["homogeneous"], optical=scene.eo,
+)
+```
+
+## Evaluation metrics
+
+`despeckling.metrics` works on **linear intensity**, so that methods returning amplitude,
+complex or log-scaled images are compared in the same domain.
+
+| Group | Metrics |
+|---|---|
+| Speckle suppression | ENL, coefficient of variation, local ENL map, SSI, SMPI, mean preservation |
+| Ratio image | mean, variance and ENL of noisy / filtered; M-index (Gomez et al., 2017) |
+| Details | ESI (edge save index), EPI (edge preservation index), target-to-clutter ratio |
+| Full reference | MSE, PSNR, SSIM, despeckling gain, Pratt's FOM |
+| Information | entropy, mutual information, NMI, local NMI maps (optical leakage) |
+
+Each metric is checked against a known answer in `notebooks/metrics/` and `tests/`.
 
 ## Results
 

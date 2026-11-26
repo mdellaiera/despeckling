@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "despeckling"
+version = "0.2.0"
+description = "SAR despeckling toolkit: optical-guided methods, baselines and evaluation metrics."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+# Core: transforms, I/O and metrics. Each method's extra dependencies are installed
+# in its own conda environment (see envs/).
+dependencies = ["numpy", "scipy"]
+
+[project.optional-dependencies]
+config = ["pyyaml"]
+jax = ["jax", "tqdm", "scikit-image"]          # TBOG, AEF, shared ops
+bm3d = ["bm3d"]
+eval = ["matplotlib", "scikit-image", "pyyaml", "pytest", "nbclient", "nbformat", "ipykernel"]
+
+[project.scripts]
+tbog = "despeckling.cli.tbog:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

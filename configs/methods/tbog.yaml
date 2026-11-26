@@ -1,0 +1,40 @@
+name: tbog
+display_name: TBOG
+
+module: despeckling.methods.tbog
+class_name: TBOG
+
+# Default parameters: Table I of Dellaiera & Mouthaan, IGARSS 2026 (Changi).
+parameters:
+  radius_descriptor: 7        # r
+  sigma_spatial: 5            # sigma_s
+  sigma_guides: [0.01, 0.01]  # [sigma_eo, sigma_sar]
+  gamma_guides: [1.0, 1.0]
+  alpha: 5
+  n_iterations: 100           # N_iter
+  n_blocks_mubf: 10
+  sigma_distance: 1.5         # sigma_d
+  radius_despeckling: 50      # R
+  n_blocks_despeckling: 20
+
+presets:
+  village:                    # Table I, Village (GNLM clip_T1)
+    sigma_guides: [0.001, 0.01]
+    sigma_distance: 5
+  changi: {}
+
+input:
+  sar:
+    type: real
+    description: "SAR amplitude pre-processed with despeckling.transforms.log_normalize (20 log1p, min-max to [0, 1])."
+  eo:
+    type: real
+    description: "Optical RGB image in [0, 1], shape (H, W, 3). The texture descriptor is computed in Lab-CIE."
+
+output:
+  type: real
+  description: "Despeckled SAR in the same (log-normalised) domain as the input."
+
+requirements:
+  jax: true
+  external_code: false

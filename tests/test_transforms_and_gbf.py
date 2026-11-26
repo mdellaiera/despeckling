@@ -1,0 +1,61 @@
+"""Tests for transforms, configs and the MATLAB-free parts of GBF."""
+import numpy as np
+import pytest
+
+from despeckling import transforms as T
+from despeckling.methods.gbf import guided_bilateral_filter, mean_enl, soft_classification
+
+
+def test_complex_amplitude_phase_roundtrip():
+    rng = np.random.default_rng(0)
+    z = rng.standard_normal((16, 16)) + 1j * rng.standard_normal((16, 16))
+    a, p = T.c2ap(z)
+    np.testing.assert_allclose(T.ap2c(a, p), z)
+
+
+def test_db_roundtrip():
+    a = np.array([0.1, 1.0, 10.0])
+    np.testing.assert_allclose(T.db_to_amplitude(T.amplitude_to_db(a, clip=None)), a, rtol=1e-8)
+    np.testing.assert_allclose(T.amplitude_to_db(np.array([1.0, 10.0]), clip=None), [0.0, 20.0], atol=1e-8)
+
+
+def test_log_normalize_roundtrip():
+    a = np.random.default_rng(1).rayleigh(100, (32, 32))
+    x, params = T.log_normalize(a)
+    assert x.min() == pytest.approx(0) and x.max() == pytest.approx(1)
+    np.testing.assert_allclose(T.inverse_log_normalize(x, params), a, rtol=1e-6)
+
+
+def test_load_config_resolves_paths():
+    pytest.importorskip("yaml")
+    from despeckling.config import load_config
+    from despeckling.paths import REPO_ROOT
+
+    cfg = load_config("gbf")
+    assert cfg["parameters"]["window_radius"] == 15
+    assert cfg["external"]["matlab_script_path"].startswith(str(REPO_ROOT))
+
+
+def test_guided_filter_keeps_constant_image():
+    v = np.full((32, 32), 3.0)
+    o = np.random.default_rng(0).random((32, 32, 3))
+    np.testing.assert_allclose(guided_bilateral_filter(v, o, 0.005, 0.02, 0.1, radius=5), v)
+
+
+def test_guided_filter_follows_optical_edges():
+    rng = np.random.default_rng(0)
+    clean = np.ones((64, 64))
+    clean[:, 32:] = 4.0
+    optical = (clean[..., None] > 2).astype(float) * 255 * np.ones((1, 1, 3))
+    noisy = clean * np.sqrt(rng.exponential(1.0, clean.shape))
+    out = guided_bilateral_filter(noisy, optical, 0.005, 0.02, 0.1, radius=7)
+    # Strong optical term: no mixing across the edge, and speckle reduced on each side.
+    assert out[:, :28].mean() < 1.2 and out[:, 36:].mean() > 3.0
+    assert out[:, :28].std() < 0.5 * noisy[:, :28].std()
+
+
+def test_mean_enl_and_sigmoid():
+    rng = np.random.default_rng(0)
+    intensity = rng.exponential(1.0, (256, 256))
+    assert mean_enl(intensity, [7, 15, 31]).mean() == pytest.approx(1.0, abs=0.15)
+    assert soft_classification(np.array([0.64]), 7, 0.64)[0] == pytest.approx(0.5)
