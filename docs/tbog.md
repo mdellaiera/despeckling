@@ -30,8 +30,7 @@ out = TBOG().filter_amplitude(amplitude, eo, looks=1, debias=True, radius_descri
 
 TBOG averages in the log domain, which estimates the geometric mean of the speckle and is
 biased low (factor 0.749 in amplitude for L = 1). `debias=True` removes this known bias
-(`despeckling.transforms.inverse_log_normalize(..., looks=L)`). The results in the paper
-were produced without it.
+(`despeckling.transforms.inverse_log_normalize(..., looks=L)`).
 
 ## Command line (Table I of the paper)
 
