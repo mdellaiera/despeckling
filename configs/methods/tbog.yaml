@@ -31,6 +31,10 @@ presets:
     sigma_guides: [0.001, 0.01]
     sigma_distance: 5
   changi: {}
+  sentinel1_tuned:            # experiments/tuning/tune_tbog.py (needs sar_reference, e.g. FANS)
+    n_iterations: 0           # no MUBF refinement
+    sigma_distance: 3.0
+    sigma_pilot: 0.25
 
 input:
   sar:

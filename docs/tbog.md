@@ -58,6 +58,47 @@ Village (results in `docs/results_village.md`):
 | + fallback | 1911 | 3.47 | 0.96 | 0.72 |
 | + both | 1034 | 3.15 | 0.96 | 0.75 |
 
+## Tuned settings (Sentinel-1)
+
+`experiments/tuning/tune_tbog.py` searched TBOG's parameters on the Sentinel-1 village scene.
+It tuned on two acquisitions (2017-06-10 and 2017-08-21), each with its own multitemporal
+reference that excludes the test date, and scored only the final configuration on the test
+date (2017-07-16). The objective was log-intensity PSNR; 341 evaluations were run.
+
+| Finding (tuning dates, mean log-PSNR) | dB |
+|---|---:|
+| Paper settings (Table I, Changi) | 26.02 |
+| + SAR term (sigma_pilot = 0.35) | 26.36 |
+| Best sigma_d / R / sigma_pilot on the paper descriptor (4.0 / 50 / 0.25) | 26.91 |
+| Standardised features (paper Sec. III-A) | 26.86 (no gain) |
+| Descriptor radius r = 3 / 5 / 10 | 26.88 / 26.91 / 26.86 (insensitive) |
+| sigma_eo = 0.003 / 0.03 / 0.1 | 27.05 / 26.75 / 26.65 |
+| sigma_sar = 0.003 / 0.03 / 0.1 | 27.01 / 25.05 / NaN (MUBF diverges) |
+| alpha = 1 | 27.04 |
+| N_iter = 30 | 27.01 |
+| **N_iter = 0 (no MUBF refinement)** | **27.23** |
+| **Best: N_iter = 0, sigma_d = 3.0, R = 50, sigma_pilot = 0.25** | **27.27** |
+
+Every change that helped weakens or removes the MUBF refinement of the descriptor. Without
+it, the descriptor stage takes under a second, against about 100 s. A wide SAR guide in MUBF
+(sigma_sar >= 0.1) makes the unnormalised iterative update diverge.
+
+On the held-out test date, **tuned TBOG reaches 28.24 dB / SSIM 0.745**, against 26.77 / 0.669
+with the paper settings, in 12 s instead of 100 s. The optical leakage NMI(ratio, optical) is
+halved (0.0186 to 0.0091). On the TerraSAR-X Village scene, the same structural change (no MUBF,
+SAR term, Village preset otherwise) gives ENL 2503, EPI 0.94 and M-index 3.81, as good as or
+better than with MUBF, in 22 s instead of 165 s.
+
+```python
+out = TBOG().filter_amplitude(amplitude, eo, looks=L, sar_reference=fans, sigma_pilot=0.25,
+                              radius_descriptor=7, sigma_spatial=5, sigma_guides=[0.01, 0.01],
+                              gamma_guides=[1.0, 1.0], alpha=5, n_iterations=0, n_blocks_mubf=10,
+                              sigma_distance=3.0, radius_despeckling=50, n_blocks_despeckling=20)
+```
+
+The full search log is in `results/tuning/tbog_search.csv` and the best configuration in
+`docs/tbog_tuning_best.json`.
+
 ## Command line (Table I of the paper)
 
 ```bash
@@ -87,9 +128,9 @@ sar, _ = log_normalize(scene.sar)
 np.savez("data/data_village.npz", sar=sar, eo=scene.eo)
 ```
 
-## Known discrepancy with the paper
+## Feature standardisation
 
-`despeckling/ops/texture.py` computes `feature_vector / feature_vector.std(...)` without
-assigning the result, so the features are **not** standardised, although Sec. III-A says
-they are. The published sigma_d values were tuned with this behaviour; fixing it requires
-re-tuning sigma_d.
+Sec. III-A says the features are standardised, but the code computed the division without
+assigning it, so the published results use unstandardised features. The behaviour is now an
+explicit option (`standardize_features`, default False, as published). On Sentinel-1 it brings
+no gain after re-tuning sigma_d (26.86 against 26.91 dB).

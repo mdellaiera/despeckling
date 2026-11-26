@@ -81,6 +81,11 @@ VARIANTS = {
     "tbog_fallback": ("tbog", dict(fallback=True)),
     "tbog_sar_fallback": ("tbog", dict(sigma_pilot=0.35, fallback=True)),
     "aef_sar": ("aef", dict(sigma_pilot=0.35)),
+    # Tuned on Sentinel-1 (experiments/tuning/tune_tbog.py, dates 2017-06-10 and 2017-08-21,
+    # test date excluded): no MUBF refinement, sigma_d = 3, SAR term sigma_pilot = 0.25.
+    "tbog_tuned": ("tbog", dict(n_iterations=0, sigma_distance=3.0, sigma_pilot=0.25)),
+    # Structural change only (no MUBF + SAR term), scene preset otherwise: transfer check.
+    "tbog_nomubf_sar": ("tbog", dict(n_iterations=0, sigma_pilot=0.35)),
 }
 SAR_REFERENCE = "fans"
 AEF_SETTINGS = dict(sigma_distance=0.2, radius_despeckling=50, n_blocks=20)   # Table I, embeddings

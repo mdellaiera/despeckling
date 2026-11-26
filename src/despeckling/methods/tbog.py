@@ -45,9 +45,17 @@ class TBOG:
         radius_despeckling: int,
         n_blocks_despeckling: int,
         pilot: jnp.ndarray | None = None,
-        sigma_pilot: float | None = None) -> jnp.ndarray:
+        sigma_pilot: float | None = None,
+        standardize_features: bool = False,
+        descriptor: jnp.ndarray | None = None) -> jnp.ndarray:
         """
         Run the despeckling process.
+
+        `standardize_features` divides each texture feature by its standard deviation
+        (paper, Sec. III-A; off by default to reproduce the published results).
+        `descriptor`: a filtered descriptor from a previous call (`self.descriptor`) with
+        the same image and descriptor / MUBF parameters; the descriptor and MUBF stages
+        are then skipped (used for parameter searches).
 
         `pilot` / `sigma_pilot` (optional) add a SAR similarity term to the final
         non-local mean, eq. (11): see `despeckling.ops.nlm.despeckle`. `pilot` must be in
@@ -65,12 +73,17 @@ class TBOG:
         input_eo = jnp.array(eo, dtype=jnp.float32)
         self._check_inputs(input_sar, input_eo)
 
+        if descriptor is not None:
+            return self._despeckle(input_sar, jnp.asarray(descriptor), sigma_distance, radius_despeckling,
+                                   n_blocks_despeckling, pilot, sigma_pilot)
+
         # Texture descriptor on the Lab-CIE image (paper, Sec. III-A); EO RGB expected in [0, 1].
         descriptor_input = rgb2lab(np.asarray(eo)).astype(np.float32) if input_eo.shape[-1] == 3 else input_eo
 
         logging.info("Computing texture descriptor...")
         time_start_descriptor = time.time()
-        descriptor = compute_texture_descriptor(img=jnp.asarray(descriptor_input), radius=radius_descriptor)
+        descriptor = compute_texture_descriptor(img=jnp.asarray(descriptor_input), radius=radius_descriptor,
+                                                standardize_features=standardize_features)
         if jnp.isnan(descriptor).any():
             logging.info("Warning: NaN values found in texture descriptor. Replacing with zeros.")
             descriptor = jnp.nan_to_num(descriptor, nan=0.0)
@@ -95,23 +108,28 @@ class TBOG:
         self.error = error
         self.descriptor = descriptor_filtered
         
-        logging.info("Despeckling SAR image...")
-        time_start_despeckling = time.time()
-        sar_filtered = despeckle(
-            sar=input_sar, 
-            descriptor=descriptor_filtered, 
-            sigma_distance=sigma_distance, 
-            radius_despeckling=radius_despeckling, 
-            n_blocks=n_blocks_despeckling,
-            pilot=None if pilot is None else jnp.asarray(pilot, dtype=jnp.float32).reshape(input_sar.shape),
-            sigma_pilot=sigma_pilot,
-        )
-        time_end_despeckling = time.time()
-        logging.info(f"Despeckling completed in {time_end_despeckling - time_start_despeckling:.2f} seconds.")
-        
+        sar_filtered = self._despeckle(input_sar, descriptor_filtered, sigma_distance, radius_despeckling,
+                                       n_blocks_despeckling, pilot, sigma_pilot)
+
         time_end_tbog = time.time()
         logging.info(f"Total despeckling process completed in {time_end_tbog - time_start_tbog:.2f} seconds.")
 
+        return sar_filtered
+
+    def _despeckle(self, input_sar, descriptor, sigma_distance, radius_despeckling, n_blocks, pilot, sigma_pilot):
+        """Final non-local mean, eq. (11), with the optional SAR term."""
+        logging.info("Despeckling SAR image...")
+        time_start = time.time()
+        sar_filtered = despeckle(
+            sar=input_sar,
+            descriptor=descriptor,
+            sigma_distance=sigma_distance,
+            radius_despeckling=radius_despeckling,
+            n_blocks=n_blocks,
+            pilot=None if pilot is None else jnp.asarray(pilot, dtype=jnp.float32).reshape(input_sar.shape),
+            sigma_pilot=sigma_pilot,
+        )
+        logging.info(f"Despeckling completed in {time.time() - time_start:.2f} seconds.")
         return sar_filtered
 
     def filter_amplitude(

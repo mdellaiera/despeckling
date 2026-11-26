@@ -171,6 +171,7 @@ GNLM repository). All metrics are computed on linear intensity:
 | **TBOG + SAR term** | ✓ | 2447.7 | 1.044 | 4.05 | 0.940 | 0.930 | 164.7 |
 | TBOG + fallback | ✓ | 1910.8 | 1.033 | 3.47 | 0.964 | 0.723 | 163.2 |
 | TBOG + SAR term + fallback | ✓ | 1033.6 | 1.043 | 3.15 | 0.964 | 0.745 | 165.2 |
+| TBOG no MUBF + SAR term | ✓ | 2502.8 | 1.030 | 3.81 | 0.936 | 0.927 | 22.4 |
 
 TBOG variants use the FANS output as SAR reference (`sigma_pilot = 0.35`). MERLIN uses a
 synthetic phase because the scene is amplitude only.
@@ -214,10 +215,14 @@ AlphaEarth Foundations embeddings are from the same year, on the same grid.
 | GNLM | ✓ | 27.98 | 0.738 | 0.840 | 0.726 | 580 |
 | TBOG | ✓ | 26.77 | 0.669 | 0.394 | 0.694 | 239 |
 | TBOG + SAR term + fallback | ✓ | 27.45 | 0.702 | 0.731 | 0.727 | 191 |
+| **TBOG tuned** | ✓ | **28.24** | **0.745** | 0.710 | 0.707 | 303 |
 | AEF | ✓ | 27.24 | 0.727 | 0.440 | 0.574 | 10 870 |
 | **AEF + SAR term** | ✓ | **28.82** | **0.772** | 0.718 | 0.685 | 1 152 |
 
 - **AEF + SAR term is the closest to the reference** (+4.8 dB over the noisy image).
+- **TBOG tuned** (tuned on two other dates; the test date is held out) drops the MUBF
+  refinement and uses sigma_d = 3 with the SAR term. It gains 1.5 dB over the paper settings,
+  beats GNLM / PPB / BM3D and runs 8× faster. See [docs/tbog.md](docs/tbog.md).
 - **GRD speckle is spatially correlated** (lag-1 autocorrelation 0.7), so each baseline's
   noise-level L was swept and set to its best value.
 - **Not reported here:** the M-index and the intensity despeckling gain are not valid for

@@ -1,0 +1,31 @@
+{
+  "descriptor": {
+    "radius_descriptor": 7,
+    "sigma_spatial": 5,
+    "sigma_guides": [
+      0.01,
+      0.01
+    ],
+    "gamma_guides": [
+      1.0,
+      1.0
+    ],
+    "alpha": 5,
+    "n_iterations": 0,
+    "n_blocks_mubf": 10,
+    "standardize_features": false
+  },
+  "nlm": {
+    "sigma_distance": 3.0,
+    "radius_despeckling": 50,
+    "sigma_pilot": 0.25
+  },
+  "tuning_psnr_log": 27.26867100033215,
+  "paper_psnr_log": 26.015394926810885,
+  "paper_sar_psnr_log": 26.35905782371485,
+  "tuning_dates": [
+    "2017-06-10",
+    "2017-08-21"
+  ],
+  "n_evaluations": 341
+}

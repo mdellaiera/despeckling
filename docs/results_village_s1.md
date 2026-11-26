@@ -30,6 +30,8 @@ bash experiments/run_all.sh village_s1
 | TBOG + SAR term (optical) | 197.6 | 1.057 | 0.154 | 0.934 | 5.360 | 0.771 | 0.555 | 0.0179 | 27.29 | 0.698 | 0.704 | 0.720 | 106.6 |
 | TBOG + fallback (optical) | 232.9 | 1.059 | 0.141 | 0.940 | 4.835 | 0.771 | 0.525 | 0.0178 | 26.99 | 0.676 | 0.720 | 0.713 | 108.7 |
 | TBOG + SAR term + fallback (optical) | 191.1 | 1.056 | 0.156 | 0.935 | 5.387 | 0.788 | 0.538 | 0.0163 | 27.45 | 0.702 | 0.731 | 0.727 | 104.1 |
+| TBOG no MUBF + SAR term (optical) | 140.8 | 1.028 | 0.182 | 0.957 | 5.875 | 0.814 | 0.552 | 0.0181 | 27.69 | 0.740 | 0.767 | 0.763 | 11.8 |
+| TBOG tuned (optical) | 303.3 | 1.050 | 0.124 | 0.938 | 5.788 | 0.746 | 0.383 | 0.0091 | 28.24 | 0.745 | 0.710 | 0.707 | 12.0 |
 | AEF (optical) | 10870.5 | 1.026 | 0.021 | 0.974 | 4.682 | 0.428 | 0.187 | 0.0106 | 27.24 | 0.727 | 0.440 | 0.574 | 9.5 |
 | AEF + SAR term (optical) | 1151.5 | 1.026 | 0.064 | 0.966 | 5.168 | 0.771 | 0.300 | 0.0084 | 28.82 | 0.772 | 0.718 | 0.685 | 11.7 |
 
@@ -68,9 +70,10 @@ bash experiments/run_all.sh village_s1
   scores after the L sweep.
 - **AEF alone over-smooths across structures** (ENL 10 870, EPI 0.44, FOM 0.57). The SAR term
   restores the edges (EPI 0.72) while keeping ENL above 1 000.
-- **TBOG variants (26.8–27.5 dB) are below GNLM here.** TBOG has the highest optical leakage,
-  NMI(ratio, optical) = 0.018, and patchy artefacts. Its parameters come from Changi (Table I)
-  and were not tuned on this scene. The SAR term and the fallback still improve it
-  (+0.7 dB, EPI from 0.39 to 0.73).
+- **TBOG with the paper parameters (26.8–27.5 dB) is below GNLM.** It has the highest optical
+  leakage (NMI 0.018) and patchy artefacts. **Tuned TBOG** (tuned on two other dates, see
+  `docs/tbog.md`: no MUBF refinement, sigma_d = 3, SAR term sigma_pilot = 0.25) reaches
+  **28.24 dB / SSIM 0.745** on the test date. That is above GNLM, PPB and BM3D and second only
+  to AEF + SAR term, with half the optical leakage, and it runs in 12 s instead of 100 s.
 - **GBF** has a good EPI against the reference (0.85) but the lowest FOM (0.61): it creates
   edges from the optical image that are not in the reference.

@@ -78,6 +78,7 @@ def load_sentinel1_scene(
     target: int | str | None = None,
     window_days: int = 45,
     block: int = 15,
+    exclude: tuple[str, ...] = (),
 ) -> Scene:
     """Sentinel-1 scene with a multitemporal reference (see experiments/sentinel1/).
 
@@ -91,6 +92,8 @@ def load_sentinel1_scene(
       this slightly underestimates the true value).
     * `regions["homogeneous"]`: the `block` x `block` area with the lowest coefficient of
       variation in the reference.
+    * `exclude`: dates ("YYYY-MM-DD") never used in the reference (e.g. the test date when
+      the scene is used for tuning).
     """
     d = np.load(DATA_DIR / f"{name}_s1_{year}.npz", allow_pickle=False)
     stack = np.asarray(d["sar_stack"], dtype=np.float64)          # (T, H, W) intensity
@@ -105,6 +108,8 @@ def load_sentinel1_scene(
 
     within = np.abs((dates - dates[k]).astype(int)) <= window_days
     within[k] = False
+    for date in exclude:
+        within &= dates != np.datetime64(date)
     if within.sum() < 2:
         raise ValueError(f"Fewer than 2 reference acquisitions within {window_days} days of {dates[k]}.")
     stack = np.nan_to_num(np.maximum(stack, 0.0))

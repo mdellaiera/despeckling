@@ -37,7 +37,7 @@ def rgb2gray(img: jnp.ndarray) -> jnp.ndarray:
     return jnp.dot(img[..., :3], jnp.ones(3) / 3)[..., None]
 
 
-def compute_feature(img: jnp.ndarray) -> jnp.ndarray:
+def compute_feature(img: jnp.ndarray, standardize: bool = False) -> jnp.ndarray:
     """
     Compute the feature vector for the given image.
 
@@ -45,6 +45,10 @@ def compute_feature(img: jnp.ndarray) -> jnp.ndarray:
     img: jnp.ndarray
         Input image of shape (H, W, C). The first channel must correspond to the luminance.
         If the image is RGB, convert it in the Lab-CIE color space.
+    standardize: bool
+        Divide each feature by its standard deviation, so that all features contribute
+        equally (as described in the IGARSS 2026 paper, Sec. III-A). False reproduces the
+        published results, which were computed without it.
     Returns:
     feature_vector: jnp.ndarray
         Feature vector of shape (H, W, D).
@@ -68,7 +72,8 @@ def compute_feature(img: jnp.ndarray) -> jnp.ndarray:
     feature_vector = jnp.concatenate([feature_vector, img], axis=-1)
 
     # Give each feature the same importance
-    feature_vector / feature_vector.std(axis=(0, 1), keepdims=True)
+    if standardize:
+        feature_vector = feature_vector / (feature_vector.std(axis=(0, 1), keepdims=True) + 1e-12)
 
     return feature_vector
 
@@ -178,7 +183,7 @@ def add_averaged(tensor: jnp.ndarray, tensor_averaged: jnp.ndarray) -> jnp.ndarr
     return descriptor
 
 
-def compute_texture_descriptor(img: jnp.ndarray, radius: int) -> jnp.ndarray:
+def compute_texture_descriptor(img: jnp.ndarray, radius: int, standardize_features: bool = False) -> jnp.ndarray:
     """
     Compute the texture descriptor for the given image.
 
@@ -187,11 +192,13 @@ def compute_texture_descriptor(img: jnp.ndarray, radius: int) -> jnp.ndarray:
         Input image of shape (H, W).
     radius: int
         Radius for the Gaussian filter.
+    standardize_features: bool
+        See `compute_feature`.
     Returns:
     descriptor: jnp.ndarray
         Texture descriptor of shape (H, W, C(C+1)/2+C).
     """
-    feature = compute_feature(img)
+    feature = compute_feature(img, standardize=standardize_features)
     kernel = gaussian_kernel_1d(radius)
     feature_averaged = compute_average(feature, kernel)
     covariance = compute_covariance(feature, feature_averaged, kernel)
