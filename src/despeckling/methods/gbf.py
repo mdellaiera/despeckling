@@ -40,9 +40,9 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
-from scipy.ndimage import uniform_filter
 
 from despeckling.methods.base import BaseFilter
+from despeckling.ops.soft_classification import mean_enl, soft_classification  # noqa: F401 (re-exported)
 
 EPS = 1e-10
 
@@ -96,22 +96,6 @@ def guided_bilateral_filter(
             den += w
 
     return num / den
-
-
-def mean_enl(intensity: np.ndarray, window_sizes: Sequence[int]) -> np.ndarray:
-    """Average over window sizes of the local ENL = mean^2 / var of the intensity."""
-    enl_maps = []
-    for n in window_sizes:
-        mean = uniform_filter(intensity, size=n, mode="mirror")
-        mean_sq = uniform_filter(intensity ** 2, size=n, mode="mirror")
-        var = np.maximum(mean_sq - mean ** 2, 0.0)
-        enl_maps.append(mean ** 2 / (var + EPS))
-    return np.mean(enl_maps, axis=0)
-
-
-def soft_classification(a: np.ndarray, gamma: float, a0: float) -> np.ndarray:
-    """Sigmoid of eq. (5): f -> 1 in homogeneous areas, f -> 0 in man-made areas."""
-    return 1.0 / (1.0 + np.exp(-gamma * (a - a0)))
 
 
 class GBF(BaseFilter):

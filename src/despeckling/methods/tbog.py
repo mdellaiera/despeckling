@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import jax
 import jax.numpy as jnp
 from typing import List
@@ -41,9 +43,15 @@ class TBOG:
         n_blocks_mubf: int,
         sigma_distance: float,
         radius_despeckling: int,
-        n_blocks_despeckling: int) -> jnp.ndarray:
+        n_blocks_despeckling: int,
+        pilot: jnp.ndarray | None = None,
+        sigma_pilot: float | None = None) -> jnp.ndarray:
         """
         Run the despeckling process.
+
+        `pilot` / `sigma_pilot` (optional) add a SAR similarity term to the final
+        non-local mean, eq. (11): see `despeckling.ops.nlm.despeckle`. `pilot` must be in
+        the same domain as `sar`. The filtered descriptor is kept in `self.descriptor`.
 
         Returns
         jnp.ndarray
@@ -85,6 +93,7 @@ class TBOG:
         time_end_mubf = time.time()
         logging.info(f"Texture descriptor filtering completed in {time_end_mubf - time_start_mubf:.2f} seconds.")
         self.error = error
+        self.descriptor = descriptor_filtered
         
         logging.info("Despeckling SAR image...")
         time_start_despeckling = time.time()
@@ -93,7 +102,9 @@ class TBOG:
             descriptor=descriptor_filtered, 
             sigma_distance=sigma_distance, 
             radius_despeckling=radius_despeckling, 
-            n_blocks=n_blocks_despeckling
+            n_blocks=n_blocks_despeckling,
+            pilot=None if pilot is None else jnp.asarray(pilot, dtype=jnp.float32).reshape(input_sar.shape),
+            sigma_pilot=sigma_pilot,
         )
         time_end_despeckling = time.time()
         logging.info(f"Despeckling completed in {time_end_despeckling - time_start_despeckling:.2f} seconds.")
@@ -103,15 +114,24 @@ class TBOG:
 
         return sar_filtered
 
-    def filter_amplitude(self, amplitude, eo, looks: float = 1, debias: bool = True, **params) -> np.ndarray:
+    def filter_amplitude(
+        self,
+        amplitude,
+        eo,
+        looks: float = 1,
+        debias: bool = True,
+        sar_reference=None,
+        sigma_pilot: float | None = None,
+        fallback: bool = False,
+        enl_windows=tuple(range(7, 63, 2)),
+        gamma: float = 7.0,
+        a0: float = 0.64,
+        **params,
+    ) -> np.ndarray:
         """Despeckle a *linear* amplitude image end to end.
 
-        Applies the pre-processing of the paper (`log_normalize`: 20 ln(1 + A), min-max
-        to [0, 1]), runs `filter`, and maps the result back to linear amplitude. TBOG
-        averages in the log domain, which estimates the geometric mean of the speckle
-        and is biased low (by exp((digamma(L) - ln L) / 2) = 0.749 in amplitude for
-        L = 1). With `debias=True` this known bias is removed, so the output estimates
-        the underlying amplitude sqrt(R).
+        Pipeline: `log_normalize` (20 ln(1 + A), min-max to [0, 1]) -> `filter` ->
+        back to linear amplitude.
 
         Parameters
         ----------
@@ -120,15 +140,50 @@ class TBOG:
         eo:
             Optical RGB image in [0, 1], shape (H, W, 3).
         looks:
-            Number of looks of `amplitude` (used for the bias correction).
+            Number of looks of `amplitude`.
         debias:
-            Remove the log-domain bias.
+            TBOG averages in the log domain, which estimates the geometric mean of the
+            speckle (biased low by exp((digamma(L) - ln L) / 2) = 0.749 in amplitude for
+            L = 1). Remove this known bias so the output estimates sqrt(R).
+        sar_reference:
+            Optional SAR-only despeckled amplitude (e.g. FANS or SAR-BM3D output), same
+            shape. Used by the two options below.
+        sigma_pilot:
+            If given (with `sar_reference`), adds a SAR term to the final non-local mean:
+            pixels are averaged only if their log-amplitude in `sar_reference` differs by
+            about `sigma_pilot` or less (natural-log units; 0.35 ~ 3 dB).
+        fallback:
+            If True (with `sar_reference`), combine as f * TBOG + (1 - f) * sar_reference
+            with the ENL soft classification f of Verdoliva et al. (2015), eq. (5):
+            TBOG in homogeneous areas, the SAR-only filter in man-made areas.
+        enl_windows, gamma, a0:
+            Parameters of the soft classification (paper values).
         **params:
             Parameters of `filter`.
         """
+        from despeckling.ops.soft_classification import homogeneity_map
         from despeckling.transforms import inverse_log_normalize, log_normalize
 
-        x, norm = log_normalize(np.squeeze(np.asarray(amplitude)))
-        out = np.asarray(self.filter(sar=x, eo=eo, **params))
+        amplitude2d = np.squeeze(np.asarray(amplitude, dtype=np.float64))
+        x, norm = log_normalize(amplitude2d)
+        scale = norm["max"] - norm["min"]
+
+        pilot = None
+        if sigma_pilot is not None:
+            if sar_reference is None:
+                raise ValueError("`sigma_pilot` needs `sar_reference`.")
+            reference = np.squeeze(np.asarray(sar_reference, dtype=np.float64))
+            pilot = (20.0 * np.log1p(np.abs(reference)) - norm["min"]) / scale
+            params = {**params, "pilot": pilot, "sigma_pilot": 20.0 * sigma_pilot / scale}
+
+        out = np.asarray(self.filter(sar=x, eo=eo, **params)).squeeze(-1)
         out = inverse_log_normalize(out, norm, looks=looks if debias else None)
-        return out if np.ndim(amplitude) == 3 else np.squeeze(out, axis=-1)
+        self.u_tbog = out
+
+        if fallback:
+            if sar_reference is None:
+                raise ValueError("`fallback=True` needs `sar_reference`.")
+            self.f = homogeneity_map(amplitude2d ** 2, enl_windows, gamma, a0)
+            out = self.f * out + (1.0 - self.f) * np.abs(np.squeeze(np.asarray(sar_reference)))
+
+        return out[..., None] if np.ndim(amplitude) == 3 else out

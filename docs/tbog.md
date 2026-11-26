@@ -32,6 +32,32 @@ TBOG averages in the log domain, which estimates the geometric mean of the speck
 biased low (factor 0.749 in amplitude for L = 1). `debias=True` removes this known bias
 (`despeckling.transforms.inverse_log_normalize(..., looks=L)`).
 
+## Keeping SAR-only structures
+
+The final non-local mean (eq. 11) weights pixels by the optical descriptor only, so
+SAR-only structures (buildings, bright scatterers) are averaged with pixels that merely
+look similar in the optical image. Two options of `filter_amplitude` fix this, both
+using a SAR-only despeckled image (`sar_reference`, e.g. FANS):
+
+* `sigma_pilot`: multiplies the weights by exp(-(ln p(q) - ln p(p))^2 / (2 sigma^2)), with p the
+  SAR reference. 0.35 (~3 dB) keeps the ENL of TBOG and restores the edges.
+* `fallback=True`: f * TBOG + (1 - f) * sar_reference with the ENL soft classification of
+  Verdoliva et al. (2015), so that man-made areas come from the SAR-only filter.
+
+```python
+fans = ...  # FANS output on the same image (linear amplitude)
+out = TBOG().filter_amplitude(amplitude, eo, looks=1, sar_reference=fans, sigma_pilot=0.35, **params)
+```
+
+Village (results in `docs/results_village.md`):
+
+| | ENL | M-index | EPI (urban) | ESI-H |
+|---|---:|---:|---:|---:|
+| TBOG | 2450 | 6.87 | 0.40 | 0.11 |
+| + SAR term (sigma_pilot = 0.35) | 2448 | 4.05 | 0.94 | 0.93 |
+| + fallback | 1911 | 3.47 | 0.96 | 0.72 |
+| + both | 1034 | 3.15 | 0.96 | 0.75 |
+
 ## Command line (Table I of the paper)
 
 ```bash

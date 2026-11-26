@@ -17,6 +17,15 @@ parameters:
   radius_despeckling: 50      # R
   n_blocks_despeckling: 20
 
+# Optional improvements (TBOG.filter_amplitude, needs a SAR-only despeckled image as
+# `sar_reference`, e.g. the FANS output):
+#   sigma_pilot: SAR term in the final non-local mean (natural-log amplitude units).
+#   fallback:    f * TBOG + (1 - f) * sar_reference, ENL soft classification (GBF eq. 5).
+improvements:
+  sar_reference: fans
+  sigma_pilot: 0.35
+  fallback: false
+
 presets:
   village:                    # Table I, Village (GNLM clip_T1)
     sigma_guides: [0.001, 0.01]

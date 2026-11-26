@@ -37,6 +37,14 @@ SETTINGS = {
                  alpha=5, n_iterations=100, n_blocks_mubf=10, sigma_distance=5, radius_despeckling=50,
                  n_blocks_despeckling=20),
 }
+# TBOG variants: SAR term in the final non-local mean and/or soft fallback to a SAR-only
+# filter in man-made areas. They use the FANS output (run `fans` first) as SAR reference.
+TBOG_VARIANTS = {
+    "tbog_sar": dict(sigma_pilot=0.35),
+    "tbog_fallback": dict(fallback=True),
+    "tbog_sar_fallback": dict(sigma_pilot=0.35, fallback=True),
+}
+TBOG_REFERENCE = "fans"
 
 
 def method_config(name: str) -> dict:
@@ -49,10 +57,13 @@ def method_config(name: str) -> dict:
 def run(name: str) -> dict:
     scene = load_village()
     sar, eo = scene.sar, scene.eo
-    cfg = method_config(name)
-    params = {**cfg["parameters"], **SETTINGS[name]}
+    base = "tbog" if name.startswith("tbog") else name
+    cfg = method_config(base)
+    params = {**cfg["parameters"], **SETTINGS[base], **TBOG_VARIANTS.get(name, {})}
     ext = cfg["external"]
-    Method = get_method(name)
+    Method = get_method(base)
+    if name in TBOG_VARIANTS:
+        params["sar_reference"] = np.load(RESULTS_DIR / "village" / f"{TBOG_REFERENCE}.npz")["amplitude"]
 
     t0 = time.time()
     if name == "bm3d":
@@ -67,7 +78,7 @@ def run(name: str) -> dict:
         out = Method(ext["project_path"]).filter(sar, **params)
     elif name == "speckle2void":
         out = Method(ext["checkpoint_path"], ext["libraries_path"]).filter(sar, **params)
-    elif name == "tbog":
+    elif base == "tbog":
         out = Method().filter_amplitude(sar, eo, looks=scene.looks, debias=True, **params)
     else:
         raise KeyError(name)
@@ -76,6 +87,7 @@ def run(name: str) -> dict:
     amplitude = np.abs(np.squeeze(np.asarray(out))).astype(np.float64)
     RESULTS_DIR.joinpath("village").mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / "village" / f"{name}.npz"
+    params.pop("sar_reference", None)
     np.savez_compressed(path, amplitude=amplitude, seconds=elapsed, params=json.dumps(params, default=str))
     summary = dict(method=name, seconds=round(elapsed, 1), shape=amplitude.shape,
                    mean_ratio=round(float(amplitude.mean() / sar.mean()), 4), nan=int(np.isnan(amplitude).sum()))

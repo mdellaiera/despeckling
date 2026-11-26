@@ -76,3 +76,15 @@ def test_inverse_log_normalize_removes_log_domain_bias(looks):
     expected_ratio = np.exp((digamma(looks) - np.log(looks)) / 2)   # 0.749 for L = 1
     assert biased.mean() / np.sqrt(reflectivity) == pytest.approx(expected_ratio, rel=0.01)
     assert corrected.mean() / np.sqrt(reflectivity) == pytest.approx(1.0, rel=0.01)
+
+
+def test_homogeneity_map_separates_speckle_from_structure():
+    """f ~ 0.9 on fully developed speckle (ENL ~ 1), f ~ 0 on strongly heterogeneous areas."""
+    from despeckling.ops.soft_classification import homogeneity_map
+
+    rng = np.random.default_rng(0)
+    reflectivity = np.ones((256, 256))
+    reflectivity[:, 128:] = 1.0 + 200.0 * (rng.random((256, 128)) < 0.02)   # sparse bright scatterers
+    f = homogeneity_map(reflectivity * rng.exponential(1.0, reflectivity.shape))
+    assert f[:, 20:90].mean() > 0.8
+    assert f[:, 160:240].mean() < 0.1

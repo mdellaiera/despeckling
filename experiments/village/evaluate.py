@@ -24,11 +24,14 @@ from despeckling.datasets import load_village
 from despeckling.paths import RESULTS_DIR
 from despeckling.transforms import amplitude_to_intensity, rgb2gray
 
-ORDER = ["bm3d", "ppb", "sarbm3d", "fans", "sar2sar", "merlin", "speckle2void", "gbf", "gnlm", "tbog"]
+ORDER = ["bm3d", "ppb", "sarbm3d", "fans", "sar2sar", "merlin", "speckle2void", "gbf", "gnlm", "tbog",
+         "tbog_sar", "tbog_fallback", "tbog_sar_fallback"]
 LABELS = {"bm3d": "BM3D (homomorphic)", "ppb": "PPB", "sarbm3d": "SAR-BM3D", "fans": "FANS",
           "sar2sar": "SAR2SAR", "merlin": "MERLIN*", "speckle2void": "Speckle2Void",
-          "gbf": "GBF", "gnlm": "GNLM", "tbog": "TBOG"}
-OPTICAL = {"gbf", "gnlm", "tbog"}
+          "gbf": "GBF", "gnlm": "GNLM", "tbog": "TBOG",
+          "tbog_sar": "TBOG + SAR term", "tbog_fallback": "TBOG + fallback",
+          "tbog_sar_fallback": "TBOG + SAR term + fallback"}
+OPTICAL = {"gbf", "gnlm", "tbog", "tbog_sar", "tbog_fallback", "tbog_sar_fallback"}
 EDGE_REGION = (slice(128, 320), slice(192, 416))  # built-up area
 
 COLUMNS = [

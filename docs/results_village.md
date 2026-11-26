@@ -27,8 +27,12 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 | GBF (optical) | 85.8 | 0.832 | 0.113 | 1.147 | 1.265 | 2.52 | 0.929 | 0.607 | 0.0032 | 54.5 |
 | GNLM (optical) | 223.6 | 1.016 | 0.070 | 0.971 | 1.146 | 5.39 | 0.636 | 0.501 | 0.0021 | 22.9 |
 | TBOG (optical) | 2450.4 | 1.032 | 0.021 | 0.970 | 1.082 | 6.87 | 0.403 | 0.107 | 0.0023 | 191.5 |
+| TBOG + SAR term (optical) | 2447.7 | 1.044 | 0.021 | 0.953 | 1.106 | 4.05 | 0.940 | 0.930 | 0.0030 | 164.7 |
+| TBOG + fallback (optical) | 1910.8 | 1.033 | 0.024 | 0.965 | 1.100 | 3.47 | 0.964 | 0.723 | 0.0024 | 163.2 |
+| TBOG + SAR term + fallback (optical) | 1033.6 | 1.043 | 0.032 | 0.950 | 1.120 | 3.15 | 0.964 | 0.745 | 0.0023 | 165.2 |
 
 \* MERLIN with a synthetic uniform phase (Village is amplitude only), stripmap weights.
+TBOG variants use the FANS output as SAR reference, `sigma_pilot = 0.35` (see `docs/tbog.md`).
 
 ![outputs](figures/village_outputs.png)
 ![ratio images](figures/village_ratio_images.png)
@@ -54,4 +58,11 @@ Ideal values: mean ratio 1, ratio mean 1, ratio ENL = L = 1.
 
 - **Speckle suppression is by far the strongest** (ENL 2440). But the M-index (7.1), EPI (0.40) and ESI (0.06) are the worst of all methods, and the ratio image shows building structure. In this metric set, TBOG removes real detail together with the speckle.
 - **Radiometric bias (fixed):** TBOG averages in the log domain, which estimates the geometric mean, biased low by exp((digamma(L) - ln L)/2) = 0.749 in amplitude for L = 1. Without correction the intensity mean ratio was 0.58. `TBOG.filter_amplitude(..., looks=L, debias=True)` removes the known bias, giving 1.03 with no other metric changed (ENL, EPI and NMI are invariant to a constant gain).
+- **Fixed by the SAR-aware options:** adding a SAR term to the final non-local mean keeps
+  ENL at about 2450 while EPI rises from 0.40 to 0.94, ESI from 0.11 to 0.93 and the M-index
+  falls from 6.87 to 4.05; the ratio image no longer shows buildings. The ENL fallback to
+  FANS in man-made areas gives the best EPI (0.96), at the cost of a lower ENL when combined.
+- **Sweep of `sigma_pilot`** (FANS reference): 0.15 → ENL 244, ESI 1.20 (pilot edges injected);
+  0.25 → ENL 1067, EPI 0.96; **0.35 → ENL 2448, EPI 0.94**; 0.5 → ENL 3530, EPI 0.91;
+  0.75 → ENL 3240, EPI 0.86. With SAR-BM3D as reference the pilot is too noisy (ENL < 50).
 - **ENL on its own favours over-smoothing.** Reporting M-index, EPI and the ratio image next to it gives a fairer comparison than ENL / SD / EPI alone (Table II of the paper).
