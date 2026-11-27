@@ -23,6 +23,7 @@ METHODS: dict[str, tuple[str, str]] = {
     "sarbm3d": ("despeckling.methods.sarbm3d", "SARBM3D"),
     "speckle2void": ("despeckling.methods.speckle2void", "Speckle2Void"),
     "tbog": ("despeckling.methods.tbog", "TBOG"),
+    "tbog_pw": ("despeckling.methods.tbog_pw", "TBOGPW"),
 }
 
 

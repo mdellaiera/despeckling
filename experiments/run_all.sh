@@ -10,8 +10,8 @@ export JAX_PLATFORM_NAME="${JAX_PLATFORM_NAME:-gpu}"
 SCENE="${1:-village}"
 shift || true
 case "$SCENE" in
-  village)    DEFAULT="bm3d ppb sarbm3d fans gnlm gbf sar2sar merlin speckle2void tbog tbog_sar tbog_fallback tbog_sar_fallback tbog_nomubf_sar aef aef_sar" ;;
-  village_s1) DEFAULT="bm3d ppb sarbm3d fans gnlm gbf tbog tbog_sar tbog_fallback tbog_sar_fallback tbog_nomubf_sar tbog_tuned aef aef_sar" ;;
+  village)    DEFAULT="bm3d ppb sarbm3d fans gnlm gbf sar2sar merlin speckle2void tbog tbog_sar tbog_fallback tbog_sar_fallback tbog_nomubf_sar tbog_pw tbog_pw_sar_only aef aef_sar" ;;
+  village_s1) DEFAULT="bm3d ppb sarbm3d fans gnlm gbf tbog tbog_sar tbog_fallback tbog_sar_fallback tbog_nomubf_sar tbog_tuned tbog_pw tbog_pw_sar_only aef aef_sar" ;;
   *) echo "unknown scene $SCENE"; exit 1 ;;
 esac
 METHODS="${*:-$DEFAULT}"

@@ -1,0 +1,35 @@
+name: tbog_pw
+display_name: TBOG-PW
+
+module: despeckling.methods.tbog_pw
+class_name: TBOGPW
+
+# Patch-wise TBOG: descriptor term x speckle-aware SAR patch distance (PPB) computed on
+# the noisy image, GNLM-style. No pre-filtered SAR image, no MATLAB.
+# Values tuned on Sentinel-1 (experiments/tuning/tune_tbog_pw.py, test date held out).
+parameters:
+  radius_descriptor: 7
+  standardize_features: false
+  mubf: null               # no MUBF refinement (best on Sentinel-1 for TBOG)
+  sigma_distance: 3.0      # descriptor term
+  h_relative: 0.566        # SAR patch term: h = 0.566 x E[PPB distance of pure speckle at L looks]
+                           # (= 0.035 at the tuning ENL of 4.3, 0.174 for single-look data)
+  radius_search: 50
+  patch_radius: 2
+  estimator: intensity     # weighted mean of |z|^2 (or "log")
+
+input:
+  sar:
+    type: real_or_complex
+    description: "Linear SAR amplitude (or SLC), shape (H, W) or (H, W, 1)."
+  eo:
+    type: real
+    description: "Optical RGB in [0, 1], shape (H, W, 3)."
+
+output:
+  type: real_or_complex
+  description: "Despeckled amplitude (phase restored for complex input)."
+
+requirements:
+  jax: true
+  matlab: false

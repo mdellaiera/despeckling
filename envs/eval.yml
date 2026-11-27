@@ -15,3 +15,5 @@ dependencies:
   - nbclient
   - nbformat
   - ipykernel
+  - jax          # CPU build, for the tests of the JAX operators
+  - tqdm

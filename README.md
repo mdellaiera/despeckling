@@ -54,6 +54,7 @@ Matlab must be installed on your system to use some of these methods. Python can
 | GBF    | Amplitude | Yes | No | [Optical-Driven Nonlocal SAR Despeckling](https://doi.org/10.1109/LGRS.2014.2337515) (GRSL 2015; preliminary version: [IGARSS 2014](https://ieeexplore.ieee.org/document/6947286)) | No code available online, it has been re-implemented based on the article |
 | GNLM      | Amplitude | Yes | No | [Guided patch-wise nonlocal SAR despeckling](https://arxiv.org/abs/1811.11872) | [University website](https://github.com/grip-unina/GNLM) |
 | TBOG | Amplitude | Yes | No | Descriptor-guided despeckling of SAR images (IGARSS 2026) | This repository |
+| TBOG-PW | Amplitude | Yes | No | Patch-wise TBOG: texture descriptor × PPB patch distance on the noisy SAR ([docs/tbog_pw.md](docs/tbog_pw.md)) | This repository |
 | AEF | Amplitude | Embeddings | No | Same article, guided by AlphaEarth Foundations embeddings | This repository |
 | Fuse-MERLIN   | Complex data | Yes | Yes | [SELF-SUPERVISED LEARNING OF MULTI-MODAL COOPERATION FOR SAR DESPECKLING](https://telecom-paris.hal.science/hal-04676452v1/document) | Please contact the main author to obtain filtered images |
 
@@ -172,6 +173,7 @@ GNLM repository). All metrics are computed on linear intensity:
 | TBOG + fallback | ✓ | 1910.8 | 1.033 | 3.47 | 0.964 | 0.723 | 163.2 |
 | TBOG + SAR term + fallback | ✓ | 1033.6 | 1.043 | 3.15 | 0.964 | 0.745 | 165.2 |
 | TBOG no MUBF + SAR term | ✓ | 2502.8 | 1.030 | 3.81 | 0.936 | 0.927 | 22.4 |
+| TBOG-PW | ✓ | 217.9 | 1.034 | 4.18 | 0.568 | 0.571 | 7.5 |
 
 TBOG variants use the FANS output as SAR reference (`sigma_pilot = 0.35`). MERLIN uses a
 synthetic phase because the scene is amplitude only.
@@ -215,7 +217,8 @@ AlphaEarth Foundations embeddings are from the same year, on the same grid.
 | GNLM | ✓ | 27.98 | 0.738 | 0.840 | 0.726 | 580 |
 | TBOG | ✓ | 26.77 | 0.669 | 0.394 | 0.694 | 239 |
 | TBOG + SAR term + fallback | ✓ | 27.45 | 0.702 | 0.731 | 0.727 | 191 |
-| **TBOG tuned** | ✓ | **28.24** | **0.745** | 0.710 | 0.707 | 303 |
+| TBOG tuned | ✓ | 28.24 | 0.745 | 0.710 | 0.707 | 303 |
+| **TBOG-PW** | ✓ | **28.20** | **0.753** | **0.832** | **0.756** | 64 |
 | AEF | ✓ | 27.24 | 0.727 | 0.440 | 0.574 | 10 870 |
 | **AEF + SAR term** | ✓ | **28.82** | **0.772** | 0.718 | 0.685 | 1 152 |
 
@@ -223,6 +226,10 @@ AlphaEarth Foundations embeddings are from the same year, on the same grid.
 - **TBOG tuned** (tuned on two other dates; the test date is held out) drops the MUBF
   refinement and uses sigma_d = 3 with the SAR term. It gains 1.5 dB over the paper settings,
   beats GNLM / PPB / BM3D and runs 8× faster. See [docs/tbog.md](docs/tbog.md).
+- **TBOG-PW** compares SAR patches of the noisy image with the PPB distance instead of
+  relying on a FANS reference. It has the same log-PSNR as tuned TBOG with much better
+  edges (EPI 0.83, FOM 0.76), beats GNLM on every reference metric, and runs in 4 s without
+  MATLAB. See [docs/tbog_pw.md](docs/tbog_pw.md).
 - **GRD speckle is spatially correlated** (lag-1 autocorrelation 0.7), so each baseline's
   noise-level L was swept and set to its best value.
 - **Not reported here:** the M-index and the intensity despeckling gain are not valid for

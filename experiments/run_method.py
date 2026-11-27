@@ -50,7 +50,8 @@ def _village_embeddings(scene: Scene) -> np.ndarray:
 SCENES = {
     "village": SceneSetup(
         load=load_village,
-        methods=("bm3d", "ppb", "sarbm3d", "fans", "gnlm", "gbf", "sar2sar", "merlin", "speckle2void", "tbog", "aef"),
+        methods=("bm3d", "ppb", "sarbm3d", "fans", "gnlm", "gbf", "sar2sar", "merlin", "speckle2void", "tbog", "tbog_pw",
+                 "aef"),
         tbog=dict(TBOG_COMMON, sigma_guides=[0.001, 0.01], sigma_distance=5),          # Table I, Village
         embeddings=_village_embeddings,
         overrides={"merlin": dict(model_name="stripmap", synthetic_phase=True)},
@@ -59,7 +60,7 @@ SCENES = {
         load=lambda: load_sentinel1_scene("village", 2017),
         # SAR2SAR, Speckle2Void and MERLIN were trained on single-look TerraSAR-X data
         # (MERLIN needs SLC): not applicable to multilooked, calibrated GRD backscatter.
-        methods=("bm3d", "ppb", "sarbm3d", "fans", "gnlm", "gbf", "tbog", "aef"),
+        methods=("bm3d", "ppb", "sarbm3d", "fans", "gnlm", "gbf", "tbog", "tbog_pw", "aef"),
         tbog=dict(TBOG_COMMON, sigma_guides=[0.01, 0.01], sigma_distance=1.5),         # Table I, Changi (S1)
         embeddings=lambda scene: scene.extra["embeddings"],
         # sigma0 amplitudes are ~0.1-1; MATLAB filters and log1p pre-processing expect
@@ -86,6 +87,8 @@ VARIANTS = {
     "tbog_tuned": ("tbog", dict(n_iterations=0, sigma_distance=3.0, sigma_pilot=0.25)),
     # Structural change only (no MUBF + SAR term), scene preset otherwise: transfer check.
     "tbog_nomubf_sar": ("tbog", dict(n_iterations=0, sigma_pilot=0.35)),
+    # TBOG-PW ablation: SAR patches only (no optical descriptor term)
+    "tbog_pw_sar_only": ("tbog_pw", dict(sigma_distance=float("inf"))),
 }
 SAR_REFERENCE = "fans"
 AEF_SETTINGS = dict(sigma_distance=0.2, radius_despeckling=50, n_blocks=20)   # Table I, embeddings
@@ -101,6 +104,8 @@ def method_config(name: str) -> dict:
 def run(name: str, scene_name: str, filter_looks_override: float | None = None, tag: str = "") -> dict:
     setup = SCENES[scene_name]
     base, variant = VARIANTS.get(name, (name, {}))
+    if name.startswith("tbog_pw") and name not in VARIANTS:
+        base, variant = "tbog_pw", {}
     if base not in setup.methods:
         raise SystemExit(f"{name} is not run on {scene_name} (see SCENES in {__file__}).")
 
@@ -135,6 +140,9 @@ def run(name: str, scene_name: str, filter_looks_override: float | None = None, 
     elif base == "tbog":
         params = {**setup.tbog, **variant, **{k_: v for k_, v in params.items() if k_ == "sar_reference"}}
         out = Method().filter_amplitude(sar, eo, looks=looks, debias=True, **params)
+    elif base == "tbog_pw":
+        params = {**cfg["parameters"], **variant}
+        out = Method().filter(sar, eo, looks=looks, **params)
     elif base == "aef":
         params = {**AEF_SETTINGS, **variant, **{k_: v for k_, v in params.items() if k_ == "sar_reference"}}
         out = Method().filter_amplitude(sar, setup.embeddings(scene), looks=looks, **params)

@@ -32,6 +32,8 @@ bash experiments/run_all.sh village_s1
 | TBOG + SAR term + fallback (optical) | 191.1 | 1.056 | 0.156 | 0.935 | 5.387 | 0.788 | 0.538 | 0.0163 | 27.45 | 0.702 | 0.731 | 0.727 | 104.1 |
 | TBOG no MUBF + SAR term (optical) | 140.8 | 1.028 | 0.182 | 0.957 | 5.875 | 0.814 | 0.552 | 0.0181 | 27.69 | 0.740 | 0.767 | 0.763 | 11.8 |
 | TBOG tuned (optical) | 303.3 | 1.050 | 0.124 | 0.938 | 5.788 | 0.746 | 0.383 | 0.0091 | 28.24 | 0.745 | 0.710 | 0.707 | 12.0 |
+| TBOG-PW, SAR patches only | 29.6 | 1.009 | 0.397 | 0.958 | 10.236 | 0.909 | 0.352 | 0.0123 | 27.74 | 0.726 | 0.821 | 0.679 | 4.3 |
+| TBOG-PW (optical) | 63.8 | 1.014 | 0.270 | 0.954 | 8.229 | 0.917 | 0.459 | 0.0084 | 28.20 | 0.753 | 0.832 | 0.756 | 4.4 |
 | AEF (optical) | 10870.5 | 1.026 | 0.021 | 0.974 | 4.682 | 0.428 | 0.187 | 0.0106 | 27.24 | 0.727 | 0.440 | 0.574 | 9.5 |
 | AEF + SAR term (optical) | 1151.5 | 1.026 | 0.064 | 0.966 | 5.168 | 0.771 | 0.300 | 0.0084 | 28.82 | 0.772 | 0.718 | 0.685 | 11.7 |
 
@@ -77,3 +79,6 @@ bash experiments/run_all.sh village_s1
   to AEF + SAR term, with half the optical leakage, and it runs in 12 s instead of 100 s.
 - **GBF** has a good EPI against the reference (0.85) but the lowest FOM (0.61): it creates
   edges from the optical image that are not in the reference.
+- **TBOG-PW** (patch-wise TBOG, `docs/tbog_pw.md`) reaches 28.20 dB / SSIM 0.753 with the best
+  edges of the optical-guided methods except GNLM's EPI (EPI-ref 0.832, FOM 0.756), and needs
+  no pre-filtered SAR reference.

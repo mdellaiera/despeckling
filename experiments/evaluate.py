@@ -31,16 +31,17 @@ from despeckling.paths import RESULTS_DIR
 from despeckling.transforms import amplitude_to_intensity, rgb2gray
 
 ORDER = ["bm3d", "ppb", "sarbm3d", "fans", "sar2sar", "merlin", "speckle2void", "gbf", "gnlm", "tbog",
-         "tbog_sar", "tbog_fallback", "tbog_sar_fallback", "tbog_nomubf_sar", "tbog_tuned", "aef", "aef_sar"]
+         "tbog_sar", "tbog_fallback", "tbog_sar_fallback", "tbog_nomubf_sar", "tbog_tuned", "tbog_pw_sar_only", "tbog_pw", "aef", "aef_sar"]
 LABELS = {"bm3d": "BM3D (homomorphic)", "ppb": "PPB", "sarbm3d": "SAR-BM3D", "fans": "FANS",
           "sar2sar": "SAR2SAR", "merlin": "MERLIN*", "speckle2void": "Speckle2Void",
           "gbf": "GBF", "gnlm": "GNLM", "tbog": "TBOG",
           "tbog_sar": "TBOG + SAR term", "tbog_fallback": "TBOG + fallback",
           "tbog_sar_fallback": "TBOG + SAR term + fallback",
           "tbog_nomubf_sar": "TBOG no MUBF + SAR term", "tbog_tuned": "TBOG tuned",
+          "tbog_pw": "TBOG-PW", "tbog_pw_sar_only": "TBOG-PW, SAR patches only",
           "aef": "AEF", "aef_sar": "AEF + SAR term"}
 OPTICAL = {"gbf", "gnlm", "tbog", "tbog_sar", "tbog_fallback", "tbog_sar_fallback", "tbog_nomubf_sar", "tbog_tuned",
-           "aef", "aef_sar"}
+           "tbog_pw", "aef", "aef_sar"}
 SCENES = {
     "village": load_village,
     "village_s1": lambda: load_sentinel1_scene("village", 2017),
